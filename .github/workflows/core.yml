@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   scope:
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/change-scope.yml@2477ebb85d0eaa3af219563aeee8ad8b68fa73fa # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/change-scope.yml@1e30b8c8224d1acff43c9295f87143173bbef1c1 # main
     with:
       runner: ${{ vars.CI_RUNNER_MODE == 'k3s' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 'ottplay-k3s-linux-x64' || 'ubuntu-latest' }}
       force-full: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
@@ -68,7 +68,7 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm
@@ -111,7 +111,7 @@ jobs:
         if: runner.environment == 'self-hosted'
         working-directory: ${{ github.workspace }}
         run: python3 scripts/ci-runner-preflight.py browser
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '^22.22.2'
           cache: npm
@@ -208,7 +208,7 @@ jobs:
     needs: [scope, portable]
     # PRs and merge queues use the identical required Quality gate route once.
     if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' && (needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only') }}
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@2477ebb85d0eaa3af219563aeee8ad8b68fa73fa # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@1e30b8c8224d1acff43c9295f87143173bbef1c1 # main
     with:
       node-version: '22'
       run-node-ci: false
@@ -290,9 +290,9 @@ jobs:
           - repository: open-ott-play/ottplay-core
             destination: ottplay-foss2/vendor
             files: '["ottplay-core.js","ottplay-core.manifest.json","ottplay-core.LICENSE.txt"]'
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/vendor-update.yml@2477ebb85d0eaa3af219563aeee8ad8b68fa73fa # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/vendor-update.yml@1e30b8c8224d1acff43c9295f87143173bbef1c1 # main
     with:
-      toolkit-revision: '2477ebb85d0eaa3af219563aeee8ad8b68fa73fa'
+      toolkit-revision: '1e30b8c8224d1acff43c9295f87143173bbef1c1'
       source-workflow: .github/workflows/core.yml
       source-tree: shared-core
       artifact-id: ${{ needs.portable.outputs.artifact-id }}
