@@ -22,7 +22,7 @@
   "release_notes": "CHANGELOG.md",
   "single_entry_ci": false,
   "fuzzing": {
-    "toolkit_ref": "1e30b8c8224d1acff43c9295f87143173bbef1c1"
+    "toolkit_ref": "1efa7769a26634ba217d791479e8044799231a36"
   },
   "versioning": {
     "schema": 1,
