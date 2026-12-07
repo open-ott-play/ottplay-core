@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   scope:
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/change-scope.yml@eb695966f8ca9059cdc4ad42fa81cb4c52672866 # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/change-scope.yml@74bffa9272cdead992a32463b72c5befb412cd96 # main
     with:
       runner: ${{ vars.CI_RUNNER_MODE == 'k3s' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 'ottplay-k3s-linux-x64' || 'ubuntu-latest' }}
       force-full: ${{ inputs.force-full }}
@@ -210,7 +210,7 @@ jobs:
   browser-compatibility:
     needs: [scope, portable]
     if: ${{ needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only' }}
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@eb695966f8ca9059cdc4ad42fa81cb4c52672866 # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@74bffa9272cdead992a32463b72c5befb412cd96 # main
     with:
       node-version: '22'
       run-node-ci: false
