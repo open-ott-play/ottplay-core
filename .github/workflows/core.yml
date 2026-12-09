@@ -2,8 +2,6 @@ name: Shared core
 on:
   push:
     branches: [main]
-  pull_request:
-  merge_group:
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   scope:
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/change-scope.yml@de4013a2d48879ac9d77afbbf9267a0486c09272
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/change-scope.yml@815827a27674ca813f66757fbdba2ac60e729e26 # main
     with:
       runner: ${{ vars.CI_RUNNER_MODE == 'k3s' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 'ottplay-k3s-linux-x64' || 'ubuntu-latest' }}
       force-full: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
@@ -42,23 +40,35 @@ jobs:
         working-directory: shared-core
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Check self-hosted runner prerequisites
         if: runner.environment == 'self-hosted'
         working-directory: ${{ github.workspace }}
         run: python3 scripts/ci-runner-preflight.py base
-      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+      - name: Set up Python for workflow contract checks
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/requirements-workflow-contracts.txt
+      - name: Validate pinned actions and RC fuzz runtime consistency
+        working-directory: ${{ github.workspace }}
+        run: |
+          python3 -m venv .venv-workflow
+          .venv-workflow/bin/python -m pip install --require-hashes --only-binary=:all: -r .github/requirements-workflow-contracts.txt
+          .venv-workflow/bin/python scripts/workflow_contracts.py --actions-only
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm
@@ -70,8 +80,10 @@ jobs:
       - run: npm run pack:core
       - run: npm run check:js
       - run: npm run check:core
+      - name: Replay fuzz contracts against this run's compiler output
+        run: node ../fuzz/replay.mjs
       - id: distribution
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ottplay-shared-core
           path: shared-core/dist/
@@ -88,18 +100,18 @@ jobs:
         working-directory: ottplay-foss2
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Check self-hosted runner prerequisites
         if: runner.environment == 'self-hosted'
         working-directory: ${{ github.workspace }}
         run: python3 scripts/ci-runner-preflight.py browser
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '^22.22.2'
           cache: npm
@@ -108,7 +120,7 @@ jobs:
       - name: Verify the committed client pin before staging the candidate
         run: node scripts/check-core.cjs
       - name: Download the exact compiler output qualified by this run
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.portable.outputs.artifact-id }}
           path: shared-core/dist
@@ -118,6 +130,48 @@ jobs:
           node ../shared-core/scripts/distribute.cjs install-web "$PWD"
           node ../shared-core/scripts/distribute.cjs check-web "$PWD"
       - run: npm test
+      # Keep custom jobs aligned with the shared toolkit browser preparation.
+      - name: Prefer the provisioned Ubuntu archive fallback
+        if: runner.environment == 'github-hosted' && runner.os == 'Linux'
+        run: |
+          sudo env RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_OS="$RUNNER_OS" "$(command -v node)" <<'NODE'
+          if (process.env.RUNNER_ENVIRONMENT !== 'github-hosted' || process.env.RUNNER_OS !== 'Linux') {
+            console.log('Ubuntu mirror preparation does not apply to this runner');
+            process.exit(0);
+          }
+          const fs = require('node:fs');
+          const mirrorFile = '/etc/apt/apt-mirrors.txt';
+          let stat;
+          try {
+            stat = fs.lstatSync(mirrorFile);
+          } catch (error) {
+            if (error.code !== 'ENOENT') throw error;
+            console.log('No image-provisioned Ubuntu mirror list; leaving APT unchanged');
+            process.exit(0);
+          }
+          if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Ubuntu mirror list is not a regular file');
+          const original = fs.readFileSync(mirrorFile);
+          const text = original.toString('utf8');
+          if (!Buffer.from(text).equals(original)) throw new Error('Ubuntu mirror list is not valid UTF-8');
+          const lines = text.match(/[^\n]*\n|[^\n]+$/g) || [];
+          const entries = lines.map((line, index) => ({index, fields: line.trim().split(/[ \t]+/)}))
+            .filter(({fields}) => fields[0] && !fields[0].startsWith('#'));
+          const azure = entries.filter(({fields}) => fields[0] === 'http://azure.archive.ubuntu.com/ubuntu/');
+          if (!azure.length) {
+            console.log('Azure Ubuntu mirror is not configured; leaving APT unchanged');
+            process.exit(0);
+          }
+          const fallback = entries.filter(({fields}) => fields[0] === 'https://archive.ubuntu.com/ubuntu/');
+          if (azure.length !== 1 || azure[0].fields.length !== 2 || azure[0].fields[1] !== 'priority:1' ||
+              fallback.length !== 1 || fallback[0].fields.length !== 2 || fallback[0].fields[1] !== 'priority:2') {
+            console.log('::warning::Unrecognized Ubuntu mirror configuration; leaving APT unchanged');
+            process.exit(0);
+          }
+          const updated = lines.filter((_, index) => index !== azure[0].index).join('');
+          if (!fs.readFileSync(mirrorFile).equals(original)) throw new Error('Ubuntu mirror list changed during preparation');
+          fs.writeFileSync(mirrorFile, updated);
+          console.log('Removed the Azure entry; retained the image-provisioned HTTPS Ubuntu fallback');
+          NODE
       - name: Install Chromium on GitHub-hosted runners
         if: runner.environment == 'github-hosted'
         run: npx playwright install --with-deps chromium
@@ -135,13 +189,56 @@ jobs:
           OTT2_TEST_MEDIA: ${{ runner.temp }}/ottplay-test.mp4
       - run: npm run test:epg-browser
       - run: npm run test:compat-browser
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - name: Verify progressive Local playback with synthetic media
+        timeout-minutes: 3
+        env:
+          OTT2_TEST_MEDIA: ${{ runner.temp }}/ottplay-local-test.mp4
+        run: |
+          ffmpeg -hide_banner -loglevel error -nostdin -y -f lavfi -i testsrc2=size=320x180:rate=24 -f lavfi -i sine=frequency=440 -t 60 -c:v libx264 -preset ultrafast -crf 35 -pix_fmt yuv420p -c:a aac -movflags +faststart "$OTT2_TEST_MEDIA"
+          node tests/browser-local-media.cjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: foss2-browser-reports
           path: ottplay-foss2/test-results/
           if-no-files-found: warn
           retention-days: ${{ job.status == 'success' && 1 || 3 }}
+
+  browser-compatibility:
+    needs: [scope, portable]
+    # PRs and merge queues use the identical required Quality gate route once.
+    if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' && (needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only') }}
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@815827a27674ca813f66757fbdba2ac60e729e26 # main
+    with:
+      node-version: '22'
+      run-node-ci: false
+      working-directory: ottplay-foss2
+      browser-matrix-file: ottplay-foss2/.github/browser-compatibility.json
+      browser-extended: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
+      browser-artifact-id: ${{ needs.portable.outputs.artifact-id }}
+      browser-artifact-path: shared-core/dist
+      browser-prepare-command: >-
+        npm ci --ignore-scripts && node scripts/check-core.cjs &&
+        npm ci --ignore-scripts --prefix ../shared-core &&
+        node ../shared-core/scripts/distribute.cjs install-web "$PWD" &&
+        node ../shared-core/scripts/distribute.cjs check-web "$PWD"
+      browser-test-command: node scripts/browser-acceptance.cjs
+
+  browser-qualification:
+    # Reusable workflow jobs have qualified child names in the Actions API.
+    # Publish one exact-name gate only after their aggregate result succeeds.
+    needs: [scope, browser-compatibility]
+    if: >-
+      ${{ always() && github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+          (needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only') }}
+    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
+    timeout-minutes: 5
+    steps:
+      - name: Require the complete browser matrix
+        env:
+          BROWSER_RESULT: ${{ needs.browser-compatibility.result }}
+        run: test "$BROWSER_RESULT" = success
 
   wire-contracts:
     needs: scope
@@ -150,18 +247,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Check self-hosted runner prerequisites
         if: runner.environment == 'self-hosted'
         working-directory: ${{ github.workspace }}
         run: python3 scripts/ci-runner-preflight.py base
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.26.8'
           cache: false
@@ -172,7 +269,7 @@ jobs:
       - run: python3 scripts/workspace-wire.py --check
 
   deliver:
-    needs: [portable, browser-client, wire-contracts]
+    needs: [portable, browser-client, browser-qualification, wire-contracts]
     if: >-
       vars.CORE_DELIVERY_ENABLED == 'true' &&
       github.ref == 'refs/heads/main' &&
@@ -193,9 +290,9 @@ jobs:
           - repository: open-ott-play/ottplay-core
             destination: ottplay-foss2/vendor
             files: '["ottplay-core.js","ottplay-core.manifest.json","ottplay-core.LICENSE.txt"]'
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/vendor-update.yml@de4013a2d48879ac9d77afbbf9267a0486c09272
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/vendor-update.yml@815827a27674ca813f66757fbdba2ac60e729e26 # main
     with:
-      toolkit-revision: 'de4013a2d48879ac9d77afbbf9267a0486c09272'
+      toolkit-revision: '815827a27674ca813f66757fbdba2ac60e729e26'
       source-workflow: .github/workflows/core.yml
       source-tree: shared-core
       artifact-id: ${{ needs.portable.outputs.artifact-id }}
@@ -203,10 +300,11 @@ jobs:
       artifact-files: '["ottplay-core.js","ottplay-core.d.ts","ottplay-core.jar","ottplay-core.manifest.json","ottplay-core.LICENSE.txt"]'
       manifest: ottplay-core.manifest.json
       manifest-name: ottplay-shared-core
-      qualifying-jobs: '["portable","browser-client","wire-contracts"]'
+      qualifying-jobs: '["portable","browser-client","browser-qualification","wire-contracts"]'
       target-repository: ${{ matrix.repository }}
       destination-prefix: ${{ matrix.destination }}
       copy-files: ${{ matrix.files }}
+      skip-receipt-only: true
       committer-name: ${{ vars.CORE_DELIVERY_COMMITTER_NAME }}
       committer-email: ${{ vars.CORE_DELIVERY_COMMITTER_EMAIL }}
     secrets:

@@ -14,10 +14,11 @@ The optional `change_scope` policy provides exact `documentation_paths`, exact
 `required_paths` for documentation used as a build input, and
 `always_validate_workflows` for independently required checks. Documentation paths
 cannot exempt source, tests, fixtures, build configuration or dependencies.
-Manual dispatch, scheduled runs and release qualification remain full. Only with
-explicit `change_scope` opt-in does a documentation-only push stop before release
-preparation, version allocation, artifact builds or publication. This does not
-change the configured nightly policy.
+Documentation-only skipping applies to PR and merge-queue validation. Main-branch
+pushes, manual dispatch, scheduled runs and release qualification retain the full
+release path, even with `change_scope` enabled. This preserves security and contract
+checks and avoids leaving an in-flight release without a replacement when the
+default branch advances. The configured nightly policy is unchanged.
 
 ## Local checks
 
@@ -111,6 +112,10 @@ GitHub releases do not deploy production. Existing push/tag/CI deployment hooks
 must be migrated or disabled before enabling automatic prereleases. Container
 and PyPI publication use verified stable assets as a separate explicit operation.
 
+## Qualified GitHub CLI
+
+Release jobs install and check the exact native GitHub CLI before GitHub API operations. For local use, follow [the supported CLI installation and TLS profile](release-github-cli.md).
+
 ## Project limits and rollout requirements
 
 - Releases package the actual JVM17 and ES5 shared-core compiler output, type declarations and original license notices. FOSS2 remains independently versioned under its existing foss2-* tags.
@@ -142,4 +147,43 @@ References: [GitHub schedules](https://docs.github.com/en/actions/reference/work
 
 Run `python3 scripts/release.py prepare-version --pr` from the clean default-branch HEAD. The command refreshes tags and opens a PR with synchronized owned version fields. An existing unreleased base is retained; use `--bump minor`, `--bump major`, or `--version X.Y.Z` for explicit intent. See [version plans](VERSIONING.md) for build overlays, the dedicated allocation ledger and recovery.
 
-A local candidate package also needs the saved `.release-plan.json` at its exact source commit. Restore the `version_plan` object from the published `release-manifest.json` into a disposable checkout before `release.py package`; do not invent a tag or native counter locally. Ordinary development builds can use the project's native build command and explicitly local version identity.
+A local candidate package also needs the saved `.release-plan.json` at its exact source commit. Restore the `version_plan` object from the published `release-manifest.json` as `.release-plan.json` in a disposable checkout. Apply the recorded version fields with `python3 scripts/version_plan.py sync --root . --plan .release-plan.json` before `release.py package`; do not invent a tag or native counter locally. Ordinary development builds can use the project's native build command and explicitly local version identity.
+
+## Regenerating documentation scope safely
+
+Follow the [shared CI Toolkit regeneration guide](https://github.com/victron-venus/venus-os-ci-toolkit/blob/main/docs/CHANGE_SCOPE.md#regenerate-documentation-scope-safely)
+from this repository's root. It defines the supported pinned generator, required
+clean-checkout checks, and scope-only update and verification commands.
+
+The existing `toolkit_revision` fields record historical release-engine
+provenance; this narrow scope migration does not claim to replace that engine.
+The required CodeQL Python lane runs `test_release_scope.py` and rejects the older
+`FORCE_FULL: 'false'` output. Main-branch release qualification stays full even
+when pull requests containing only ordinary documentation use lightweight CI.
+
+### Verify the ordinary-documentation path
+
+For a pull request that changes only ordinary documentation, open **Checks** and
+inspect the **Quality gate** run. Both change classifiers must complete
+successfully with reason `documentation-only`. The required nested contexts
+`check-0 / portable`, `check-0 / browser-client`, and `check-0 / wire-contracts`
+remain visible as skipped; they must not disappear from the check inventory.
+The aggregate `CI gate`, CodeQL, and dependency-review checks still run.
+All four required `Analyze` contexts (Actions, Java/Kotlin, JavaScript/TypeScript,
+and Python) and the external `CodeRabbit` check must remain present and pass.
+The retained Java/Kotlin CodeQL lane still runs `jvmTest`; this path avoids
+redundant qualification jobs, not every compiler invocation.
+
+A missing required context is a routing defect, not a reason to remove branch
+protection. A failed classifier, incomplete Git history, source or workflow
+change, or a change to `CHANGELOG.md` must not use this lightweight result.
+`CHANGELOG.md` supplies release notes and therefore requires full validation.
+
+The release pipeline explicitly forces complete qualification, including when
+its source commit changes only documentation. A successful documentation-only
+PR check does not attest to compiled artifacts or authorize a release. To inspect
+a specific PR from the command line, use:
+
+```sh
+gh pr checks PR_NUMBER --repo open-ott-play/ottplay-core
+```

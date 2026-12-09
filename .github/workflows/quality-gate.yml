@@ -17,17 +17,20 @@ permissions:
 jobs:
   scope:
     name: Change scope
-    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name
-      == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'),
-      github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) &&
-      (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
+    runs-on: >-
+      ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name ==
+      github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'),
+      github.event_name) && github.ref == format('refs/heads/{0}',
+      github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') ||
+      '["ubuntu-latest"]') }}
     timeout-minutes: 5
     outputs:
       run: ${{ steps.scope.outputs.run }}
       reason: ${{ steps.scope.outputs.reason }}
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,37 +40,41 @@ jobs:
       - id: scope
         name: Classify documentation and build inputs
         env:
-          DOCUMENTATION_PATHS: '[]'
-          REQUIRED_PATHS: '[]'
-          FORCE_FULL: 'true'
+          DOCUMENTATION_PATHS: "[\"GOVERNANCE.md\", \"ROADMAP.md\", \"CORE-DELIVERY.md\", \"contracts/README.md\", \"shared-core/README.md\", \"ottplay-foss2/README.md\", \"ottplay-foss2/TECHNICAL-SPEC.md\", \"ottplay-foss2/IMPLEMENTATION-STATUS.md\", \"ottplay-foss2/MEDIA-API.md\", \"ottplay-foss2/THIRD-PARTY-NOTICES.md\", \"ottplay-foss2/docs/ARCHITECTURE-RISKS.md\", \"ottplay-foss2/docs/DEEP-COMPATIBILITY-AUDIT-20260918.md\", \"ottplay-foss2/docs/DEVICE-CONTRACTS.md\", \"ottplay-foss2/docs/ENGINE-COMPATIBILITY.md\", \"ottplay-foss2/docs/EPG.md\", \"ottplay-foss2/docs/FEATURE-INVENTORY.md\", \"ottplay-foss2/docs/PROVIDER-API.md\", \"ottplay-foss2/docs/RELEASE-0.6.0-beta.1.md\", \"ottplay-foss2/docs/RELEASE-0.6.0-beta.2.md\"]"
+          REQUIRED_PATHS: "[\"CHANGELOG.md\"]"
+          FORCE_FULL: "${{ inputs.force-full && 'true' || 'false' }}"
         run: |
           args=()
           if [[ "$FORCE_FULL" == true ]]; then args+=(--force); fi
           python3 scripts/change_scope.py "${args[@]}" --documentation-paths-json "$DOCUMENTATION_PATHS" --required-paths-json "$REQUIRED_PATHS"
   check-0:
     uses: ./.github/workflows/core-release-validation.yml
+    with:
+      force-full: ${{ inputs.force-full || needs.scope.outputs.run != 'false' }}
     permissions:
       contents: read
       actions: read
     needs:
       - scope
-    if: ${{ needs.scope.outputs.run == 'true' }}
   release-contracts:
     name: Release tooling contracts
-    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name
-      == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'),
-      github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) &&
-      (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
+    runs-on: >-
+      ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name ==
+      github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'),
+      github.event_name) && github.ref == format('refs/heads/{0}',
+      github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') ||
+      '["ubuntu-latest"]') }}
     timeout-minutes: 5
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - run: 'python3 -m pip install --require-hashes --only-binary=:all: -r .github/requirements-workflow-contracts.txt'
@@ -84,14 +91,17 @@ jobs:
       - check-0
       - release-contracts
     if: ${{ always() }}
-    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name
-      == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'),
-      github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) &&
-      (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
+    runs-on: >-
+      ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name ==
+      github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'),
+      github.event_name) && github.ref == format('refs/heads/{0}',
+      github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') ||
+      '["ubuntu-latest"]') }}
     timeout-minutes: 5
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
       - name: Require every validation workflow
@@ -102,7 +112,7 @@ jobs:
           import json, os
           results = json.loads(os.environ['RESULTS'])
           expected = ['check-0', 'release-contracts', 'scope']
-          always = ['scope']
+          always = ['check-0', 'scope']
           if set(results) != set(expected):
               raise SystemExit('Validation job inventory differs')
           scope = results['scope']

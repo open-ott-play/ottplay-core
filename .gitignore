@@ -16,3 +16,11 @@
 /release-dist/
 /release-assets/
 /.release-plan.json
+
+/.venv-workflow/
+
+# Synthetic browser acceptance evidence
+**/.compatibility/
+A*S.md
+
+AGENTS.md
