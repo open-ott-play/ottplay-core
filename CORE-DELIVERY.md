@@ -11,10 +11,15 @@ Changing `shared-core` and merging the change into `main` starts this chain:
 2. `browser-client` checks the committed FOSS2 pin, then installs that uploaded
    candidate into a disposable checkout and exercises the browser contracts.
    `wire-contracts` independently checks the integration snapshot and wire policy.
-3. After all three jobs succeed, the pinned shared CI toolkit validates the source
+3. `browser-compatibility` exercises the candidate in the complete configured
+   browser matrix. `browser-qualification` records success under one exact job
+   name only when that reusable workflow succeeds; failed, skipped or cancelled
+   matrices cannot qualify delivery. The Actions API exposes reusable child jobs
+   under qualified names, so the parent workflow name alone is not a job receipt.
+4. After all four qualification jobs succeed, the pinned shared CI toolkit validates the source
    commit/run, archive digest, manifest and source receipt and creates signed
    draft vendor updates wherever the committed consumer package differs.
-4. Consumer CI validates each update before acceptance. The consumer's existing
+5. Consumer CI validates each update before acceptance. The consumer's existing
    beta/release workflow follows its own policy.
 
 Delivery targets are:
@@ -28,6 +33,37 @@ FOSS2 vendor-only merges do not change the source subtree. Identical packages ar
 no-ops and repeated attempts reuse the same update, so this creates no update
 loop. Documentation-only runs skip compilation and delivery. `checkouts.json`
 remains an explicit integration snapshot, independent of consumer default branches.
+
+The three destinations enable `skip-receipt-only`. After normal source and
+artifact qualification, delivery compares every copied runtime and license byte
+with the consumer's current base. It also validates the existing receipt against
+the entire qualified package, including artifacts that destination does not copy.
+If both match, it keeps the original delivery receipt and creates no PR just to
+change source metadata. Changed payloads or licenses still produce updates; a
+missing or invalid existing receipt produces a repair update or explicit failure,
+never a successful no-op.
+
+Qualification uses the successful named jobs from the current run attempt and
+rechecks run identity. A temporarily `queued` parent status is not sufficient to
+reject completed child jobs, nor is it sufficient to authorize delivery without
+those job results. Incomplete job pagination and source or attempt changes fail.
+
+## Pull-request qualification
+
+Pull requests and merge groups enter through `quality-gate.yml` once. It calls
+`core-release-validation.yml`, which retains the portable compiler tests,
+consumer browser tests, full configured browser matrix, and wire contracts.
+`core.yml` runs on main pushes and manual dispatches for qualified delivery;
+it does not launch a second copy of the PR tests.
+
+The required branch contexts for the reusable route are
+`check-0 / scope / Classify changed paths`, `check-0 / portable`,
+`check-0 / wire-contracts`, and `check-0 / browser-client`. The separate CodeQL,
+dependency review, CodeRabbit, and aggregate `CI gate` requirements remain.
+The canonical GitHub Terraform configuration manages these names; update that
+policy together with workflow routing so an obsolete context cannot block merges.
+Release qualification still calls `core-release-validation.yml`, and delivery
+receipts still identify `core.yml` and its original qualification job names.
 
 ## Repository configuration
 

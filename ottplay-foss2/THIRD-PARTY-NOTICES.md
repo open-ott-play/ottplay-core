@@ -21,21 +21,21 @@ The `fonts/` asset origins and SHA-256 values are recorded in `assets/provenance
 
 `LiberationSans-Regular.ttf` and `Roboto-Regular.ttf` are identical and contain the Roboto family. This is an existing asset naming defect. The application does not claim to provide a distinct Liberation typeface.
 
-Fontello EOT, WOFF2, WOFF, TTF and SVG files are retained as compatibility resources. The interface uses text commands and does not depend on their glyphs. The retained asset metadata does not establish the complete provenance of every glyph; the application's MIT license does not relicense these assets. The retained upstream application license is `licenses/upstream-MIT.txt`. Glyph provenance remains a separate distribution review item.
+The unused Fontello EOT, WOFF2, WOFF, TTF and SVG resources and their CSS declaration were removed because their metadata did not establish complete glyph provenance. The interface uses text commands and does not depend on those glyphs. Historical copies remain in Git history; this removal does not relicense them. The retained upstream application license is `licenses/upstream-MIT.txt`.
 
-## core-js 3.50.0
+## core-js 3.51.0
 
-`vendor/core-js.min.js` is the unmodified `minified.js` file from the official `core-js-bundle@3.50.0` npm distribution. It is supplied under the [MIT license](vendor/core-js.LICENSE.txt). The exact package source, archive integrity and bundle SHA-256 are recorded in [its provenance](vendor/core-js.provenance.json). The project supplies this local bundle rather than downloading a polyfill service at startup. [Upstream project](https://github.com/zloirock/core-js/tree/v3.50.0).
+`vendor/core-js.min.js` is the unmodified `minified.js` file from the official `core-js-bundle@3.51.0` npm distribution. It is supplied under the [MIT license](vendor/core-js.LICENSE.txt). The exact package source, archive integrity and bundle SHA-256 are recorded in [its provenance](vendor/core-js.provenance.json). The project supplies this local bundle rather than downloading a polyfill service at startup. [Upstream project](https://github.com/zloirock/core-js/tree/v3.51.0).
 
 It runs after native capability capture and before all application/media scripts. The same bundle runs inside the HLS worker before its payload. It supplies missing JavaScript standard-library features; it does not add a browser decoder, native MediaSource, a real binary buffer implementation, a proprietary device playback bridge or a working network stack. The ES5 helpers in `src/compat.js` preserve usable native object-URL functions and provide a clock fallback.
 
-## Hls.js 1.7.3
+## Hls.js 1.7.4
 
-`vendor/hls.min.js` and its matching `vendor/hls.worker.js` are unmodified files from the official `hls.js@1.7.3` npm distribution. Their [Apache-2.0 license](vendor/hls.LICENSE.txt), exact source, version and hashes are supplied in [the provenance record](vendor/hls.provenance.json). [Upstream source and compatibility requirements](https://github.com/video-dev/hls.js/tree/v1.7.3).
+`vendor/hls.min.js` and its matching `vendor/hls.worker.js` are unmodified files from the official `hls.js@1.7.4` npm distribution. Their [Apache-2.0 license](vendor/hls.LICENSE.txt), exact source, version and hashes are supplied in [the provenance record](vendor/hls.provenance.json). [Upstream source and compatibility requirements](https://github.com/video-dev/hls.js/tree/v1.7.4).
 
 Both payloads are checked with an ES5 grammar. The full bundle also needs newer runtime APIs. The compatibility bootstrap runs before evaluation in each realm, and the application checks real native media capabilities before loading the library. The same-origin worker wrapper is application code; the vendor worker remains unchanged. Missing or failing workers fall back to main-thread transmuxing.
 
-## Shaka Player 5.2.13
+## Shaka Player 5.3.7
 
 `vendor/shaka.min.js` is the unmodified ES5-syntax `dist/shaka-player.compiled.js` from the official `shaka-player` npm package. The [Apache-2.0 license](vendor/shaka.LICENSE.txt), registry integrity and file SHA-256 are supplied in [its provenance](vendor/shaka.provenance.json). [Upstream project](https://github.com/shaka-project/shaka-player).
 

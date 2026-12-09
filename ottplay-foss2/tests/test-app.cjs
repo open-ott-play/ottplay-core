@@ -7,7 +7,9 @@ const test = require("node:test");
 
 function fixture(options = {}) {
     const modules = {}, nodes = {}, handlers = {}, timers = new Map(), sourceCalls = [], resolveCalls = [], browseCalls = [], guideCalls = [], toasts = [], mediaLoads = [];
-    let securityClock = Date.now();
+    let securityClock = Date.now(), appGate;
+    const storageValues = {};
+    if (options.localState) storageValues["ottplay2:local:v1"] = JSON.stringify(options.localState);
     let timerId = 0, viewAction, model, stored, media, controller, destroyViewCalls = 0, destroyMediaCalls = 0, dialogCalls = 0, dialog = false, dialogTitle = "", selectedId = "", focusedId = "", menuOpen = false;
     const ids = ["foss2-home", "player-video", "player-osd", "player-status", "player-title", "player-home", "player-pause", "player-stop", "player-fullscreen", "player-stage", "player-info-hitarea", "player-programme-title", "player-programme-time", "player-programme-details", "player-description", "player-next"];
     for (const id of ids) nodes[id] = { id, style: {}, textContent: "", onclick: null, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
@@ -37,7 +39,7 @@ function fixture(options = {}) {
     const environment = {
         document, innerWidth: 1280, innerHeight: 720,
         crypto: require("node:crypto").webcrypto, Uint8Array,
-        localStorage: { getItem() { return stored; }, setItem(key, value) { stored = value; } },
+        localStorage: { getItem(key) { return storageValues[key] || null; }, setItem(key, value) { storageValues[key] = value; } },
         setTimeout(callback, delay) { const id = ++timerId; timers.set(id, { callback, delay }); return id; },
         clearTimeout(id) { timers.delete(id); },
         addEventListener(name, callback) { handlers[name] = callback; },
@@ -48,9 +50,9 @@ function fixture(options = {}) {
     environment.window = environment;
     const context = vm.createContext(environment);
     require("./load-core.cjs")(context);
-    for (const file of ["security", "library", "channel-identity", "features", "playback-preferences", "playback-view", "playback-info", "state", "media", "devices"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/" + file + ".js"), "utf8"), context);
+    for (const file of ["security", "library", "channel-identity", "features", "playback-preferences", "playback-view", "playback-info", "state", "media", "devices", "local-media"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/" + file + ".js"), "utf8"), context);
     const securityCreate = modules.security.create;
-    modules.security.create = function (config) { config.now = () => securityClock; return securityCreate(config); };
+    modules.security.create = function (config) { config.now = () => securityClock; return appGate = securityCreate(config); };
     const createMedia = modules.media.create;
     modules.media = { create(config) {
         media = createMedia(config);
@@ -64,10 +66,14 @@ function fixture(options = {}) {
     defaults.activeSourceId = "source";
     if (options.language) defaults.settings.language = options.language;
     Object.assign(defaults.settings, options.settings || {});
-    if (options.protected) { const gate = modules.security.create({getState: () => defaults, persist: value => { defaults.security = value; }}); gate.configure("", "1234"); gate.verify("1234"); gate.setProtected("source:live", true); gate.lock(); }
+    if (options.protected) {
+        const salt = '0123456789abcdef0123456789abcdef';
+        Object.assign(defaults.security, {schema: 2, enabled: true, algorithm: 'PBKDF2-HMAC-SHA256', salt, iterations: 600000,
+            hash: require('node:crypto').pbkdf2Sync('1234', Buffer.from(salt, 'hex'), 600000, 32, 'sha256').toString('hex'), protectedIds: ['source:live']});
+    }
     if (options.bookmark) defaults.bookmarks["source:film"] = options.bookmark;
     if (options.lastChannel) defaults.lastChannel = options.lastChannel;
-    stored = JSON.stringify(options.saved || defaults);
+    stored = JSON.stringify(options.saved || defaults); storageValues[modules.state.key] = stored;
     const devices = modules.devices;
     modules.devices = {
         detect: devices.detect, init: devices.init, keyCode: devices.keyCode,
@@ -93,14 +99,26 @@ function fixture(options = {}) {
             command(command) { if (dialog && command === "back") { this.closeDialog(); return true; } return dialog || model.homeVisible && ["left", "right", "up", "down", "ok"].includes(command); }
         };
     } };
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/app.js"), "utf8"), context);
+    let appCode = fs.readFileSync(path.join(__dirname, "../src/app.js"), "utf8");
+    if (options.inspectGuideRetention) {
+        const original = "return { destroy: destroy, snapshot: buildModel };";
+        assert(appCode.includes(original));
+        appCode = appCode.replace(original, "return { destroy: destroy, snapshot: buildModel, guideRetention: function () { return { snapshot: guideRowsSnapshot, rows: sortedGuideRows }; } };");
+    }
+    vm.runInContext(appCode, context);
     controller = modules.app.start(environment);
     const live = { id: "source:live", name: "Live", kind: "live", url: "https://media.example/live.mp4", group: "News" };
     const film = { id: "source:film", name: "Film", kind: "vod", url: "https://media.example/film.mp4", group: "Movies" };
-    if (!options.deferSource) sourceCalls[0].callback(null, { channels: [live, film].concat(options.extraChannels || []), epgUrls: options.epgUrls || [], warnings: [] });
+    if (!options.deferSource && sourceCalls[0]) sourceCalls[0].callback(null, { channels: [live, film].concat(options.extraChannels || []), epgUrls: options.epgUrls || [], warnings: [] });
     return {
         controller, nodes, document, video, media, environment, timers, sourceCalls, resolveCalls, browseCalls, guideCalls, toasts, mediaLoads, live, film,
+        get localSaved() { return JSON.parse(storageValues["ottplay2:local:v1"] || "null"); },
         action(name, value, values) { viewAction(name, value, values); },
+        async pinAction(name, value, values) {
+            viewAction(name, value, values);
+            const deadline = Date.now() + 5000;
+            while (appGate.status().busy) { if (Date.now() > deadline) throw new Error('PIN operation timed out'); await new Promise(resolve => setTimeout(resolve, 5)); }
+        },
         key(command, extra = {}) { handlers.keydown(Object.assign({ command, preventDefault() {} }, extra)); },
         keyDown(keyCode, extra = {}) { const event = Object.assign({ keyCode, preventDefault() { this.defaultPrevented = true; } }, extra); if (handlers.keydown) handlers.keydown(event); return event; },
         keyUp(keyCode, extra = {}) { if (handlers.keyup) handlers.keyup(Object.assign({ keyCode }, extra)); },
@@ -110,9 +128,184 @@ function fixture(options = {}) {
         resolve(index = resolveCalls.length - 1) { const call = resolveCalls[index]; call.callback(null, { url: call.channel.url }); },
         runDelay(delay) { const entry = Array.from(timers.entries()).find(x => x[1].delay === delay); assert.ok(entry); timers.delete(entry[0]); entry[1].callback(); },
         advance(milliseconds) { securityClock += milliseconds; },
-        get selectedId() { return selectedId; }, get focusedId() { return focusedId; }, get menuOpen() { return menuOpen; }, get saved() { return JSON.parse(stored); }, get hasDialog() { return dialog; }, get dialogCalls() { return dialogCalls; }, get model() { return model; }, get destroyViewCalls() { return destroyViewCalls; }, get destroyMediaCalls() { return destroyMediaCalls; }, get dialogTitle() { return dialogTitle; }, get listenerNames() { return Object.keys(handlers); }, get documentListenerCount() { return Object.values(documentListeners).reduce((count, entries) => count + entries.length, 0); }
+        get selectedId() { return selectedId; }, get focusedId() { return focusedId; }, get menuOpen() { return menuOpen; }, get saved() { const upgraded = storageValues[modules.state.secureKey]; return upgraded ? JSON.parse(upgraded).state : JSON.parse(storageValues[modules.state.key]); }, get hasDialog() { return dialog; }, get dialogCalls() { return dialogCalls; }, get model() { return model; }, get destroyViewCalls() { return destroyViewCalls; }, get destroyMediaCalls() { return destroyMediaCalls; }, get dialogTitle() { return dialogTitle; }, get listenerNames() { return Object.keys(handlers); }, get documentListenerCount() { return Object.values(documentListeners).reduce((count, entries) => count + entries.length, 0); }
     };
 }
+
+const localEndpoint = "http://127.0.0.1:44000/offline-media/" + "a".repeat(64);
+async function settleLocal() { for (let i = 0; i < 24; i++) await Promise.resolve(); }
+function localFixture(options = {}) {
+    const requests = [];
+    const f = fixture({ ...options, environment: { ...(options.environment || {}), XMLHttpRequest: class {
+        open(method, url) { this.url = url; }
+        send() { requests.push(this); }
+        abort() { this.aborted = true; }
+        respond(value) { this.status = 200; this.responseText = JSON.stringify(value); this.onload(); }
+    } } });
+    return Object.assign(f, { requests });
+}
+function localCatalog(ids, complete = false) {
+    return { scanning: !complete, sources: [{ id: "movies", name: "Movies", available: true }], sourceScans: [{ sourceId: "movies", generation: 1, state: complete ? "complete" : "scanning" }], items: ids.map(id => ({ id, sourceId: "movies", name: id + ".mp4", url: localEndpoint + "/" + id, available: true })) };
+}
+async function startLocal(f) {
+    f.action("localConnect", "", { "local-endpoint": localEndpoint });
+    assert.equal(f.requests[0].url, localEndpoint + "/sources");
+    f.requests[0].respond({ sources: [{ id: "movies", name: "Movies" }] }); await settleLocal();
+    const id = f.model.local.sources[0].id;
+    f.action("localPlay", id); assert.equal(f.requests[1].url, localEndpoint + "?sourceId=movies");
+    f.requests[1].respond(localCatalog(["first"])); await settleLocal(); return id;
+}
+test("review: invalid helper address preserves the playing decoder", async () => {
+    const f = localFixture(); await startLocal(f); f.video.fire("playing");
+    const url = f.video.src, loads = f.mediaLoads.length;
+    f.action("localConnect", "", { "local-endpoint": "invalid" }); await settleLocal();
+    assert.equal(f.video.src, url); assert.equal(f.mediaLoads.length, loads); assert.equal(f.requests.length, 2);
+    assert.equal(f.model.local.scanning, true); f.controller.destroy();
+});
+test("helper registration adds sources while preserving the current Local decoder and scan", async () => {
+    const f = localFixture(); await startLocal(f); f.video.fire("playing");
+    f.action("localHelper"); f.action("localConnect", "", { "local-endpoint": localEndpoint.replace(/a{64}/, "b".repeat(64)) });
+    f.requests[2].respond({ sources: [{ id: "other", name: "Other" }] }); await settleLocal();
+    assert.equal(f.model.local.sources.length, 2); assert.equal(f.video.src, localEndpoint + "/first"); assert.equal(f.mediaLoads.length, 1);
+    f.runDelay(10000); await settleLocal(); f.requests[3].respond(localCatalog(["first", "second"])); await settleLocal();
+    assert.equal(f.model.local.scanning, true); assert.equal(f.mediaLoads.length, 1); f.controller.destroy();
+});
+for (const connecting of [false, true]) test("Local EOF preserves the helper editor and pending connection: " + connecting, async () => {
+    const f = localFixture(); await startLocal(f);
+    f.runDelay(10000); await settleLocal(); f.requests[2].respond(localCatalog(["first", "second"], true)); await settleLocal();
+    f.video.fire("playing"); f.action("localHelper");
+    if (connecting) f.action("localConnect", "", { "local-endpoint": localEndpoint.replace(/a{64}/, "b".repeat(64)) });
+    const title = f.dialogTitle;
+    f.video.fire("ended"); await settleLocal();
+    assert.equal(f.video.src, localEndpoint + "/second"); assert.equal(f.hasDialog, true); assert.equal(f.dialogTitle, title);
+    if (connecting) {
+        assert.notEqual(f.requests[3].aborted, true);
+        f.requests[3].respond({ sources: [{ id: "other", name: "Other" }] }); await settleLocal();
+        assert.equal(f.model.local.sources.length, 2); assert.equal(f.hasDialog, false);
+    } else { f.action("closeDialog"); assert.equal(f.hasDialog, false); }
+    f.controller.destroy();
+});
+test("explicit Local source selection retires the helper editor and request", async () => {
+    const f = localFixture(), id = await startLocal(f); f.video.fire("playing");
+    f.action("localHelper"); f.action("localConnect", "", { "local-endpoint": localEndpoint.replace(/a{64}/, "b".repeat(64)) });
+    const request = f.requests[2]; f.action("localPlay", id);
+    assert.equal(f.hasDialog, false); assert.equal(request.aborted, true);
+    request.respond({ sources: [{ id: "late", name: "Late" }] }); await settleLocal();
+    assert.equal(f.model.local.sources.length, 1); f.controller.destroy();
+});
+for (const close of ["button", "back", "replacement"]) test("review: closing helper registration prevents a late save or navigation: " + close, async () => {
+    const f = localFixture(); await startLocal(f); f.video.fire("playing");
+    f.action("localHelper"); f.action("localConnect", "", { "local-endpoint": localEndpoint.replace(/a{64}/, "b".repeat(64)) });
+    const request = f.requests[2];
+    if (close === "button") f.action("closeDialog");
+    else if (close === "back") f.key("back");
+    else f.action("localHelper");
+    const screen = f.model.screen, title = f.dialogTitle, open = f.hasDialog;
+    request.respond({ sources: [{ id: "late", name: "Late" }] }); await settleLocal();
+    assert.equal(f.model.local.sources.length, 1); assert.equal(f.model.screen, screen);
+    assert.equal(f.hasDialog, open); assert.equal(f.dialogTitle, title); assert.equal(request.aborted, true);
+    assert.equal(f.video.src, localEndpoint + "/first"); assert.equal(f.model.local.scanning, true); f.controller.destroy();
+});
+test("review: Local channel down selects the previous file", async () => {
+    const f = localFixture(); await startLocal(f);
+    f.runDelay(10000); await settleLocal(); f.requests[2].respond(localCatalog(["first", "second", "third"], true)); await settleLocal();
+    f.action("play", f.model.rows[1].id); await settleLocal(); f.video.fire("playing");
+    assert.equal(f.video.src, localEndpoint + "/second");
+    f.key("channelDown"); await settleLocal(); assert.equal(f.video.src, localEndpoint + "/first");
+    f.video.fire("playing"); f.key("channelUp"); await settleLocal(); assert.equal(f.video.src, localEndpoint + "/second");
+    f.controller.destroy();
+});
+test("review: invalid saved Local descriptor falls back to IPTV restore", () => {
+    const localState = { version: 1, sources: [{ id: "invalid", kind: "helper", name: "Invalid", endpoint: "bad", rootId: "movies" }], selected: "invalid", active: true };
+    const f = localFixture({ localState, lastChannel: { sourceId: "source", id: "source:live", name: "Live" } });
+    assert.equal(f.sourceCalls.length, 1); assert.equal(f.resolveCalls.length, 1); assert.equal(f.resolveCalls[0].channel.id, "source:live");
+    assert.equal(f.requests.length, 0); assert.equal(f.localSaved.selected, "invalid"); f.controller.destroy();
+});
+for (const unlock of [false, true]) test("review: Local startup honors the configured source PIN gate: " + unlock, async () => {
+    const initial = fixture({ protected: true }), saved = initial.saved; initial.controller.destroy();
+    saved.security.scopes.source = true; saved.security.protectedIds = [];
+    const localState = { version: 1, sources: [{ id: "saved", kind: "helper", name: "Saved", endpoint: localEndpoint, rootId: "movies" }], selected: "saved", current: "saved:first", active: true };
+    const f = localFixture({ saved, localState });
+    assert.equal(f.requests.length, 0); assert.equal(f.mediaLoads.length, 0); assert.equal(f.dialogTitle, "PIN required");
+    if (unlock) {
+        await f.pinAction("unlock", "", { "access-pin": "1234" });
+        assert.equal(f.requests.length, 1); f.requests[0].respond(localCatalog(["first"])); await settleLocal();
+        assert.equal(f.mediaLoads.length, 1);
+    } else { f.action("closeDialog"); await settleLocal(); assert.equal(f.requests.length, 0); }
+    f.controller.destroy();
+});
+test("review: automatic guide refresh stays inactive during Local playback", async () => {
+    let now = Date.now(); class Clock extends Date { static now() { return now; } }
+    const f = localFixture({ environment: { Date: Clock } }); await startLocal(f);
+    f.action("saveEPG", "", { "epg-url-value": "https://guide.example/local.xml" });
+    f.guideCalls.at(-1).callback(new Error("unavailable")); const calls = f.guideCalls.length;
+    now += 7200000; f.runDelay(30000);
+    assert.equal(f.guideCalls.length, calls); assert.equal(f.video.src, localEndpoint + "/first"); f.controller.destroy();
+});
+
+test("Local helper starts the existing decoder on the first prefix and leaves IPTV state intact", async () => {
+    const f = localFixture({ bookmark: 75 }); const prior = JSON.stringify(f.saved);
+    await startLocal(f);
+    assert.equal(f.mediaLoads.length, 1); assert.equal(f.video.src, localEndpoint + "/first");
+    assert.equal(f.mediaLoads[0].selection.format, "file"); assert.equal(f.model.local.scanning, true);
+    f.video.fire("playing"); f.video.currentTime = 31; f.key("pause");
+    assert.equal(f.localSaved.position, 31); assert.equal(JSON.stringify(f.saved), prior);
+    f.runDelay(10000); await settleLocal(); f.requests[2].respond(localCatalog(["first", "second"], true)); await settleLocal();
+    assert.equal(f.mediaLoads.length, 1); assert.equal(f.model.rows.length, 2);
+    f.action("screen", "tv"); assert.equal(f.sourceCalls.length, 2);
+    assert.equal(f.localSaved.active, false); assert.equal(f.localSaved.position, 31); assert.equal(JSON.stringify(f.saved), prior);
+    f.controller.destroy();
+});
+
+for (const action of ["append", "pause", "seek", "stop", "source"]) test("Local app EOF owns pending append after " + action, async () => {
+    const f = localFixture(); await startLocal(f); f.video.fire("playing"); f.video.fire("ended");
+    assert.equal(f.mediaLoads.length, 1);
+    if (action === "pause") f.key("pause");
+    if (action === "seek") f.key("right");
+    if (action === "stop") f.key("stop");
+    if (action === "source") f.action("loadSource", "source");
+    if (action !== "source") { await settleLocal(); f.requests[2].respond(localCatalog(["first", "second"], true)); await settleLocal(); }
+    assert.equal(f.mediaLoads.length, action === "append" ? 2 : 1);
+    if (action === "append") { assert.equal(f.video.src, localEndpoint + "/second"); f.video.fire("timeupdate"); assert.equal(f.mediaLoads.length, 2); }
+    f.controller.destroy();
+});
+
+test("Local restored helper prioritizes exact item and restores only its own bookmark", async () => {
+    const localState = { version: 1, sources: [{ id: "local-saved", kind: "helper", name: "Movies", endpoint: localEndpoint, rootId: "movies" }], selected: "local-saved", current: "local-saved:first", position: 47, bookmarks: { "local-saved:first": 47 }, active: true, shuffle: true, repeat: "off" };
+    const f = localFixture({ localState, bookmark: 75 });
+    assert.equal(f.sourceCalls.length, 0); assert.equal(f.requests[0].url, localEndpoint + "?sourceId=movies&preferredId=first");
+    f.requests[0].respond(localCatalog(["first"])); await settleLocal(); f.video.fire("playing");
+    assert.equal(f.mediaLoads.length, 1); assert.equal(f.video.currentTime, 47); assert.equal(f.saved.bookmarks["source:film"], 75);
+    f.controller.destroy();
+});
+test("manual Play after pausing at Local EOF replays the current file without reviving auto-next", async () => {
+    const f = localFixture(); await startLocal(f); f.video.fire("playing"); f.video.fire("ended"); f.key("pause");
+    await settleLocal(); f.requests[2].respond(localCatalog(["first", "second"], true)); await settleLocal();
+    const plays = f.video.playCalls; f.key("play");
+    assert.equal(f.video.playCalls, plays + 1); assert.equal(f.mediaLoads.length, 1); assert.equal(f.video.src, localEndpoint + "/first");
+    f.video.fire("playing"); assert.equal(f.mediaLoads.length, 1); f.controller.destroy();
+});
+test("Local Refresh UI explicitly refreshes a completed helper source", async () => {
+    const f = localFixture(); const id = await startLocal(f);
+    f.runDelay(10000); await settleLocal(); f.requests[2].respond(localCatalog(["first"], true)); await settleLocal();
+    f.action("localRefresh", id); assert.equal(f.requests[3].url, localEndpoint + "?sourceId=movies&preferredId=first&refresh=true");
+    const updated = localCatalog(["first", "new"], true); updated.sourceScans[0].generation = 2;
+    f.requests[3].respond(updated); await settleLocal(); assert.equal(f.model.rows.length, 2); assert.equal(f.mediaLoads.length, 2);
+    f.controller.destroy();
+});
+
+test("Local browser picker starts one decoder before the second original can be read", async () => {
+    let release, reads = 0, objects = 0; const tail = new Promise(resolve => { release = resolve; });
+    const handles = ["first", "second"].map((name, index) => ({ kind: "file", name: name + ".mp4", async getFile() { reads++; if (index) await tail; return { name: name + ".mp4", type: "video/mp4" }; } }));
+    const folder = { kind: "directory", name: "Movies", values() { let index = 0; return { next: async () => index < handles.length ? { done: false, value: handles[index++] } : { done: true } }; } };
+    const f = fixture({ environment: { showDirectoryPicker: () => Promise.resolve(folder), URL: { createObjectURL: () => "blob:local-" + ++objects, revokeObjectURL() {} } } });
+    f.action("localFolder"); await settleLocal();
+    assert.equal(f.mediaLoads.length, 1); assert.equal(f.video.src, "blob:local-1"); assert.equal(objects, 1);
+    await settleLocal();
+    assert.equal(reads, 2); assert.equal(f.mediaLoads.length, 1);
+    release(); await settleLocal(); assert.equal(f.model.rows.length, 2); assert.equal(f.mediaLoads.length, 1); assert.equal(objects, 1);
+    f.controller.destroy();
+});
 
 test("VOD resume consumes the bookmark before synchronous seek events", () => {
     const f = fixture({ bookmark: 75 });
@@ -271,20 +464,20 @@ test("English is the default and an explicit Russian choice persists", () => {
     russian.controller.destroy();
 });
 
-test("protected playback and resume require a PIN, lock stops the protected stream", () => {
+test("protected playback and resume require a PIN, lock stops the protected stream", async () => {
     const f = fixture({protected: true});
     f.action("play", f.live.id);
     assert.equal(f.resolveCalls.length, 0);
-    f.action("unlock", "", {"access-pin": "0000"});
+    await f.pinAction("unlock", "", {"access-pin": "0000"});
     assert.equal(f.resolveCalls.length, 0);
-    f.action("unlock", "", {"access-pin": "1234"});
+    await f.pinAction("unlock", "", {"access-pin": "1234"});
     assert.equal(f.resolveCalls.length, 1);
     f.resolve(); f.video.fire("playing");
     f.action("lockPIN");
     assert.equal(f.media.getState().state, "stopped");
     f.action("play", f.live.id);
     assert.equal(f.resolveCalls.length, 1);
-    f.action("unlock", "", {"access-pin": "1234"});
+    await f.pinAction("unlock", "", {"access-pin": "1234"});
     assert.equal(f.resolveCalls.length, 2);
     f.controller.destroy();
 });
@@ -362,41 +555,73 @@ test("remembering a large folder scans earlier discoveries once", () => {
 });
 
 
-test("a paused protected stream and delayed resolver recheck an expired PIN grant", () => {
+test("a paused protected stream and delayed resolver recheck an expired PIN grant", async () => {
     const f = fixture({protected: true});
-    f.action("play", f.live.id); f.action("unlock", "", {"access-pin": "1234"});
+    f.action("play", f.live.id); await f.pinAction("unlock", "", {"access-pin": "1234"});
     f.advance(6 * 60000); f.resolve();
     assert.equal(f.video.playCalls, 0, "An old resolver may not consume an expired grant");
-    f.action("unlock", "", {"access-pin": "1234"}); f.video.fire("playing");
+    await f.pinAction("unlock", "", {"access-pin": "1234"}); f.video.fire("playing");
     assert.equal(f.video.playCalls, 1);
     f.key("pause"); f.advance(6 * 60000); f.key("play");
     assert.equal(f.video.playCalls, 1, "Resume must reauthorize");
-    f.action("unlock", "", {"access-pin": "1234"});
+    await f.pinAction("unlock", "", {"access-pin": "1234"});
     assert.equal(f.video.playCalls, 2);
     f.controller.destroy();
 });
 
 
-test("first PIN setup can protect the channel that opened the setup flow", () => {
+test("first PIN setup can protect the channel that opened the setup flow", async () => {
     const f = fixture();
     f.action("protectChannel", f.live.id);
-    f.action("configurePIN", "", {"pin-new":"5678", "pin-repeat":"5678", "pin-channel":f.live.id});
+    await f.pinAction("configurePIN", "", {"pin-new":"5678", "pin-repeat":"5678", "pin-channel":f.live.id});
     assert.equal(f.saved.security.enabled, true);
     assert.deepEqual(f.saved.security.protectedIds, [f.live.id]);
     f.action("play", f.live.id);
     assert.equal(f.resolveCalls.length, 0);
-    f.action("unlock", "", {"access-pin":"5678"});
+    await f.pinAction("unlock", "", {"access-pin":"5678"});
     assert.equal(f.resolveCalls.length, 1);
     f.controller.destroy();
 });
 
-test("PIN setup reports unavailable secure randomness without enabling protection", () => {
+test("PIN setup reports unavailable secure randomness without enabling protection", async () => {
     const f = fixture({ environment: { crypto: undefined, msCrypto: undefined } });
     f.action("protectChannel", f.live.id);
-    f.action("configurePIN", "", {"pin-new":"5678", "pin-repeat":"5678", "pin-channel":f.live.id});
+    await f.pinAction("configurePIN", "", {"pin-new":"5678", "pin-repeat":"5678", "pin-channel":f.live.id});
     assert.equal(f.saved.security.enabled, false);
-    assert.equal(f.toasts.at(-1), "This browser cannot safely create a PIN. Use a browser with Web Crypto.");
+    assert.equal(f.toasts.at(-1), "Use an HTTPS browser with Web Crypto. Existing protection is preserved.");
     f.controller.destroy();
+});
+
+test("late native PIN work cannot unlock or change state after a UI cancellation", async () => {
+    const native = require('node:crypto').webcrypto;
+    for (const setup of [false, true]) for (const cancel of ['close', 'pagehide', 'hidden', 'new-action', 'destroy']) {
+        let release;
+        const crypto = {getRandomValues: native.getRandomValues.bind(native), subtle: {
+            importKey: native.subtle.importKey.bind(native.subtle), digest: native.subtle.digest.bind(native.subtle),
+            deriveBits(...args) { return native.subtle.deriveBits(...args).then(bytes => new Promise(resolve => { release = () => resolve(bytes); })); }
+        }};
+        const f = fixture({protected: !setup, environment: {crypto}}), before = f.saved.security;
+        if (setup) {
+            f.action('protectChannel', f.live.id);
+            f.action('configurePIN', '', {'pin-new':'5678','pin-repeat':'5678','pin-channel':f.live.id});
+        } else {
+            f.action('play', f.live.id);
+            f.action('unlock', '', {'access-pin':'1234'});
+        }
+        const deadline = Date.now() + 5000;
+        while (!release) { assert.ok(Date.now() < deadline); await new Promise(resolve => setTimeout(resolve, 5)); }
+        if (cancel === 'close') f.key('back');
+        else if (cancel === 'pagehide') f.fireWindow('pagehide');
+        else if (cancel === 'hidden') { f.document.hidden = true; f.document.fire('visibilitychange'); }
+        else if (cancel === 'new-action') f.action('history');
+        else f.controller.destroy();
+        release();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.deepEqual(f.saved.security, before, setup + ':' + cancel + ' preserves the verifier');
+        assert.equal(f.resolveCalls.length, 0, setup + ':' + cancel + ' cannot start playback');
+        assert.equal(f.video.playCalls, 0);
+        f.controller.destroy();
+    }
 });
 
 
@@ -439,20 +664,20 @@ test("paused unresolved playback retains a changed engine until explicit Play", 
     f.controller.destroy();
 });
 
-test("expired PIN grants prevent engine and format changes until successful authorization", () => {
+test("expired PIN grants prevent engine and format changes until successful authorization", async () => {
     for (const [action, value, field] of [["selectEngine", "native", "playerEngine"], ["selectFormat", "file", "streamFormat"]]) {
         const f = fixture({ protected: true });
-        f.action("play", f.live.id); f.action("unlock", "", { "access-pin": "1234" });
+        f.action("play", f.live.id); await f.pinAction("unlock", "", { "access-pin": "1234" });
         f.resolve(); f.video.fire("playing");
         f.advance(6 * 60000);
         f.action(action, value);
         assert.equal(f.hasDialog, true);
         assert.equal(f.saved.settings[field], "auto", "Expired access cannot change the saved playback preference");
         assert.equal(f.video.playCalls, 1, "Expired access cannot restart a protected channel through an engine change");
-        f.action("unlock", "", { "access-pin": "9999" });
+        await f.pinAction("unlock", "", { "access-pin": "9999" });
         assert.equal(f.saved.settings[field], "auto");
         assert.equal(f.video.playCalls, 1);
-        f.action("unlock", "", { "access-pin": "1234" });
+        await f.pinAction("unlock", "", { "access-pin": "1234" });
         assert.equal(f.saved.settings[field], value);
         assert.equal(f.video.playCalls, 2);
         f.controller.destroy();
@@ -1139,7 +1364,7 @@ test("Saved startup identity uses raw provider metadata rather than custom displ
     f.controller.destroy();
 });
 
-test("Equivalent M3U copies restore the same HD broadcast from an old reference without losing its PIN", () => {
+test("Equivalent M3U copies restore the same HD broadcast from an old reference without losing its PIN", async () => {
     const oldID = "source:m3u:tvg:shared:aaaa-bbbb";
     const seed = fixture({protected:true}), state = seed.saved; seed.controller.destroy();
     state.lastChannel = {sourceId:"source",id:oldID};
@@ -1151,7 +1376,7 @@ test("Equivalent M3U copies restore the same HD broadcast from an old reference 
     f.sourceCalls[0].callback(null,{channels:[hd,{...hd,id:"uhd",name:"Station UHD",group:"News"},{...hd,id:"sd",name:"Station",group:"Other"},duplicate],epgUrls:[]});
     assert.equal(f.dialogTitle,"PIN required");
     assert.equal(f.resolveCalls.length,0,"Equivalent copies cannot bypass authorization");
-    f.action("unlock","",{"access-pin":"1234"});
+    await f.pinAction("unlock","",{"access-pin":"1234"});
     assert.equal(f.resolveCalls[0].channel.id,hd.id);
     f.resolve(); f.video.fire("playing");
     assert.equal(f.model.homeVisible,false);
@@ -1162,14 +1387,14 @@ test("Equivalent M3U copies restore the same HD broadcast from an old reference 
     f.controller.destroy();
 });
 
-test("A refreshed startup channel retains its PIN protection before resolution and on another restart", () => {
+test("A refreshed startup channel retains its PIN protection before resolution and on another restart", async () => {
     const f = fixture({protected:true,lastChannel:{sourceId:"source",id:"source:live",name:"Live"},deferSource:true});
     const fresh = {...f.live,id:"source:fresh",sourceId:"source"};
     f.sourceCalls[0].callback(null,{channels:[fresh],epgUrls:[]});
     assert.equal(f.dialogTitle,"PIN required");
     assert.equal(f.resolveCalls.length,0);
     assert.deepEqual(f.saved.security.protectedIds,["source:fresh"], "Confirmed identity migration moves the protected ID atomically");
-    f.action("unlock","",{"access-pin":"1234"});
+    await f.pinAction("unlock","",{"access-pin":"1234"});
     assert.equal(f.resolveCalls[0].channel.id,fresh.id);
     f.resolve(); f.video.fire("playing");
     assert.equal(f.saved.lastChannel.id,fresh.id);
@@ -1214,11 +1439,11 @@ test("Failed startup and canceled source loads cannot re-arm automatic playback"
     delayed.controller.destroy();
 });
 
-test("Restoring a protected channel requires a new PIN before resolving or playing", () => {
+test("Restoring a protected channel requires a new PIN before resolving or playing", async () => {
     const f = fixture({protected:true,lastChannel:{sourceId:"source",id:"source:live"}});
     assert.equal(f.dialogTitle, "PIN required");
     assert.equal(f.resolveCalls.length, 0);
-    f.action("unlock", "", {"access-pin":"1234"});
+    await f.pinAction("unlock", "", {"access-pin":"1234"});
     assert.equal(f.model.homeVisible, false);
     assert.equal(f.resolveCalls.length, 1);
     f.resolve(); f.video.fire("playing");
@@ -1356,7 +1581,7 @@ test("Per-channel audio, subtitles and picture choices restore after track reord
     reopened.controller.destroy();
 });
 
-test("PreviousChannel cannot load another source through a locked source PIN scope", () => {
+test("PreviousChannel cannot load another source through a locked source PIN scope", async () => {
     const initial = fixture({ protected: true });
     const snapshot = initial.saved; initial.controller.destroy();
     snapshot.security.scopes.source = true;
@@ -1366,7 +1591,7 @@ test("PreviousChannel cannot load another source through a locked source PIN sco
     const f=fixture({saved:snapshot}); const before=f.sourceCalls.length;
     f.key('previousChannel');
     assert.equal(f.sourceCalls.length,before); assert.equal(f.dialogTitle,'PIN required');
-    f.action('unlock','',{'access-pin':'1234'});
+    await f.pinAction('unlock','',{'access-pin':'1234'});
     assert.equal(f.sourceCalls.length,before+1); assert.equal(f.sourceCalls.at(-1).source.id,'other');
     f.controller.destroy();
 });
@@ -1430,9 +1655,9 @@ test('TV foreground restores playback intent and position while deliberate pause
         f.controller.destroy();
     }
 });
-test('TV hidden resolution defers attachment; foreground rechecks expired PIN and respects Stop', () => {
+test('TV hidden resolution defers attachment; foreground rechecks expired PIN and respects Stop', async () => {
     const f=fixture({protected:true,environment:{location:{pathname:'/f/lg/webos/'}}});
-    f.action('play',f.live.id); f.action('unlock','',{'access-pin':'1234'});
+    f.action('play',f.live.id); await f.pinAction('unlock','',{'access-pin':'1234'});
     f.document.hidden=true; f.document.fire('visibilitychange'); f.resolve();
     assert.equal(f.video.playCalls,0);
     f.advance(31*60000); f.document.hidden=false; f.document.fire('visibilitychange');
@@ -1451,7 +1676,7 @@ function identityPlaylist(rows) {
     return JSON.parse(JSON.stringify(modules.providers.parseM3U('#EXTM3U\n'+rows.map(row=>'#EXTINF:-1 tvg-id="news" group-title="News",'+row.name+'\nhttps://media.example/'+row.path+'.mp4').join('\n'),{id:'source',type:'m3u',url:'https://media.example/list.m3u'})));
 }
 
-test('catalog variant splits reconcile favorites and PIN before startup autoplay or a manual channel selection', () => {
+test('catalog variant splits reconcile favorites and PIN before startup autoplay or a manual channel selection', async () => {
     const before=identityPlaylist([{name:'News HD',path:'hd'}]);
     const after=identityPlaylist([{name:'News SD',path:'sd'},{name:'News HD',path:'hd'}]);
     const oldId=before.channels[0].id, newId=after.channels[1].id;
@@ -1459,9 +1684,9 @@ test('catalog variant splits reconcile favorites and PIN before startup autoplay
     initial.action('favorite',oldId); initial.action('closeDialog');
     initial.action('saveChannel',oldId,{'channel-name':'My News','channel-group':'Favorites','channel-order':'1','channel-hidden':false});
     initial.action('protectChannel',oldId);
-    initial.action('configurePIN','',{'pin-new':'1234','pin-repeat':'1234','pin-channel':oldId});
+    await initial.pinAction('configurePIN','',{'pin-new':'1234','pin-repeat':'1234','pin-channel':oldId});
     initial.action('play',oldId); assert.equal(initial.resolveCalls.length,0);
-    initial.action('unlock','',{'access-pin':'1234'});initial.resolve();initial.video.fire('playing');
+    await initial.pinAction('unlock','',{'access-pin':'1234'});initial.resolve();initial.video.fire('playing');
     assert.equal(initial.saved.channelReferences.find(ref=>ref.id===oldId).name,'News HD','Persistence remembers the raw provider identity, not its custom display name');
     const saved=initial.saved;initial.controller.destroy();
     const reboot=fixture({saved,deferSource:true});reboot.sourceCalls[0].callback(null,after);
@@ -1471,7 +1696,7 @@ test('catalog variant splits reconcile favorites and PIN before startup autoplay
     reboot.key('back');reboot.action('screen','favorites');
     assert.equal(reboot.model.rows.length,1);assert.equal(reboot.model.rows[0].id,newId);assert.equal(reboot.model.rows[0].name,'My News');
     reboot.action('play',newId);assert.equal(reboot.resolveCalls.length,0);assert.equal(reboot.dialogTitle,'PIN required');
-    reboot.action('unlock','',{'access-pin':'1234'});assert.equal(reboot.resolveCalls.length,1);assert.equal(reboot.resolveCalls[0].channel.id,newId);
+    await reboot.pinAction('unlock','',{'access-pin':'1234'});assert.equal(reboot.resolveCalls.length,1);assert.equal(reboot.resolveCalls[0].channel.id,newId);
     reboot.controller.destroy();
 });
 
@@ -1507,4 +1732,47 @@ test('TV host Pause arriving before visibility cannot overwrite explicit playbac
         if(!paused) {f.video.paused=false;f.video.fire('loadedmetadata');f.video.fire('playing');assert.equal(f.video.currentTime,51);}
         f.controller.destroy();
     }
+});
+
+test('catalog paging reuses EPG projection while a guide replacement invalidates it', () => {
+    let lookups=0;
+    const programmes=[{start:1,end:9e9,title:'Current'}];
+    const epg={parseXML:()=>({}),mergeGuides:values=>values[0],
+        matchChannel(channel){lookups++;return channel.kind==='live'?programmes:[];},
+        currentNext:entries=>({current:entries[0]})};
+    const f=fixture({epg,extraChannels:Array.from({length:100},(_,i)=>({id:'extra'+i,name:'Extra '+i,kind:'live',group:'News'}))});
+    f.guideCalls[0].callback(null,'guide');
+    const initial=lookups;
+    assert(initial>=101);
+    f.action('page','1');f.action('page','2');
+    assert.equal(lookups,initial,'paging reuses the complete guide projection');
+    f.action('refreshEPG');f.guideCalls[1].callback(null,'replacement');
+    assert(lookups>initial,'new guide identity refreshes channel matching');
+    f.controller.destroy();
+});
+
+
+test('guide projections release retained rows on leaving, source replacement, browsing reset and destroy', () => {
+    const programmes=Array.from({length:100},(_,i)=>({start:1+i,end:9e9+i,title:'Programme '+i}));
+    const epg={parseXML:()=>({}),mergeGuides:values=>values[0],matchChannel:()=>programmes,currentNext:entries=>({current:entries[0]})};
+    const f=fixture({epg,inspectGuideRetention:true});
+    f.guideCalls[0].callback(null,'guide');
+    f.action('screen','guide');
+    const retained=f.controller.guideRetention();
+    assert(retained.rows.length>0); assert(retained.snapshot);
+    f.action('guidePage','1');
+    assert.strictEqual(f.controller.guideRetention().rows,retained.rows,'same guide keeps its reusable rows');
+    f.action('screen','tv');
+    assert.equal(f.controller.guideRetention().snapshot,null);
+    assert.equal(f.controller.guideRetention().rows.length,0);
+    f.action('screen','guide'); assert(f.controller.guideRetention().rows.length>0);
+    f.action('loadSource','source');
+    assert.equal(f.controller.guideRetention().snapshot,null,'source/browse reset discards the previous guide');
+    assert.equal(f.controller.guideRetention().rows.length,0);
+    f.sourceCalls[f.sourceCalls.length-1].callback(null,{channels:[f.live],epgUrls:[],warnings:[]});
+    f.guideCalls[f.guideCalls.length-1].callback(null,'next guide');
+    f.action('screen','guide'); assert(f.controller.guideRetention().rows.length>0);
+    f.controller.destroy();
+    assert.equal(f.controller.guideRetention().snapshot,null);
+    assert.equal(f.controller.guideRetention().rows.length,0);
 });
