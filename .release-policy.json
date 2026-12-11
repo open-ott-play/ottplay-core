@@ -5,7 +5,8 @@
   "visibility": "public",
   "version_file": "shared-core/package.json",
   "validation_workflows": [
-    "core-release-validation.yml"
+    "core-release-validation.yml",
+    "toolkit-drift.yml"
   ],
   "artifact_pattern": "release-assets*",
   "local_checks": [
@@ -22,7 +23,7 @@
   "release_notes": "CHANGELOG.md",
   "single_entry_ci": false,
   "fuzzing": {
-    "toolkit_ref": "3807731e436820adb0ea705d3e5d741012d60046"
+    "toolkit_ref": "28ff8fea84401c9b85446eafa3332af1b6d4f7db"
   },
   "versioning": {
     "schema": 1,
@@ -77,12 +78,12 @@
         "value": "package"
       }
     ],
-    "toolkit_revision": "f0bf0ec4921619f0de09ecd3eaa5e8673e4f9695",
+    "toolkit_revision": "28ff8fea84401c9b85446eafa3332af1b6d4f7db",
     "required_build_receipts": [
       "release-inputs-shared-core.json"
     ]
   },
-  "toolkit_revision": "f0bf0ec4921619f0de09ecd3eaa5e8673e4f9695",
+  "toolkit_revision": "28ff8fea84401c9b85446eafa3332af1b6d4f7db",
   "change_scope": {
     "documentation_paths": [
       "GOVERNANCE.md",
