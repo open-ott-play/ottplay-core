@@ -23,7 +23,7 @@
   "release_notes": "CHANGELOG.md",
   "single_entry_ci": false,
   "fuzzing": {
-    "toolkit_ref": "edba69c6d76e8b5b6fd74f495d30651faf58e83a"
+    "toolkit_ref": "680026efc3cdc7368c03892479f60c3afdca9ac8"
   },
   "versioning": {
     "schema": 1,
@@ -78,7 +78,7 @@
         "value": "package"
       }
     ],
-    "toolkit_revision": "11c05223873311e92eb28c458052b9e0aeb7289f",
+    "toolkit_revision": "680026efc3cdc7368c03892479f60c3afdca9ac8",
     "required_build_receipts": [
       "release-inputs-shared-core.json"
     ]
@@ -115,5 +115,10 @@
   },
   "release_concurrency": {
     "queue": "single"
+  },
+  "validation_inputs": {
+    "core-release-validation.yml": {
+      "force-full": "${{ inputs.force-full || needs.scope.outputs.run != 'false' }}"
+    }
   }
 }
