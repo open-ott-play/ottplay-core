@@ -165,6 +165,7 @@ class CoreRequiredContextTests(unittest.TestCase):
                         "result": "success",
                         "outputs": {"run": "false", "reason": "documentation-only"},
                     },
+                    "check-1": {"result": "skipped"},
                     "release-contracts": {"result": "skipped"},
                 }
                 if result is not None:
