@@ -108,6 +108,7 @@ class CoreReleaseTests(unittest.TestCase):
                         "scripts/version_plan.py",
                         "scripts/release_version_adapter.py",
                         "scripts/release_control.py",
+                        "scripts/async_process.py",
                         "scripts/package-release.sh",
                         "scripts/package_core_release.py",
                     }
