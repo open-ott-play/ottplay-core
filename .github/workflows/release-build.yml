@@ -65,7 +65,7 @@ jobs:
 
   browser-release:
     needs: package
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@680026efc3cdc7368c03892479f60c3afdca9ac8 # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@8780f05a5f247b0bc847246c7346193d1adf7f3a # main
     with:
       node-version: '22'
       run-node-ci: false
