@@ -166,6 +166,8 @@ class CoreRequiredContextTests(unittest.TestCase):
                         "outputs": {"run": "false", "reason": "documentation-only"},
                     },
                     "release-contracts": {"result": "skipped"},
+                    # The vendored drift validator is a declared, skippable check.
+                    "check-1": {"result": "skipped"},
                 }
                 if result is not None:
                     results["check-0"] = {"result": result}

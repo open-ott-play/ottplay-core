@@ -44,6 +44,8 @@ jobs:
           python3 scripts/change_scope.py "${args[@]}" --documentation-paths-json "$DOCUMENTATION_PATHS" --required-paths-json "$REQUIRED_PATHS"
   check-0:
     uses: ./.github/workflows/core-release-validation.yml
+    with:
+      force-full: ${{ inputs.force-full || needs.scope.outputs.run != 'false' }}
     permissions:
       contents: read
       actions: write
