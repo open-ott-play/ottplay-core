@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   scope:
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/change-scope.yml@4978df4e307ef77a8c56c3bdd0a30b5c275084fb # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/change-scope.yml@aa4f5daee68fde20214dfbb14ffa0692575ac582 # main
     with:
       runner: ${{ vars.CI_RUNNER_MODE == 'k3s' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 'ottplay-k3s-linux-x64' || 'ubuntu-latest' }}
       force-full: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
@@ -208,7 +208,7 @@ jobs:
     needs: [scope, portable]
     # PRs and merge queues use the identical required Quality gate route once.
     if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' && (needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only') }}
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@4978df4e307ef77a8c56c3bdd0a30b5c275084fb # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@aa4f5daee68fde20214dfbb14ffa0692575ac582 # main
     with:
       node-version: '22'
       run-node-ci: false
@@ -290,9 +290,9 @@ jobs:
           - repository: open-ott-play/ottplay-core
             destination: ottplay-foss2/vendor
             files: '["ottplay-core.js","ottplay-core.manifest.json","ottplay-core.LICENSE.txt"]'
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/vendor-update.yml@4978df4e307ef77a8c56c3bdd0a30b5c275084fb # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/vendor-update.yml@aa4f5daee68fde20214dfbb14ffa0692575ac582 # main
     with:
-      toolkit-revision: '4978df4e307ef77a8c56c3bdd0a30b5c275084fb'
+      toolkit-revision: 'aa4f5daee68fde20214dfbb14ffa0692575ac582'
       source-workflow: .github/workflows/core.yml
       source-tree: shared-core
       artifact-id: ${{ needs.portable.outputs.artifact-id }}
