@@ -44,7 +44,7 @@ jobs:
           name: ${{ inputs.release_plan_artifact }}
           path: .
       - name: Apply frozen package version before compilation
-        run: python3 scripts/version_plan.py sync --root . --plan .release-plan.json
+        run: python3 scripts/apply_release_plan.py --root . --plan .release-plan.json
       - name: Build and verify actual JVM and ES5 distribution
         run: |
           npm ci --ignore-scripts --prefix shared-core
@@ -65,7 +65,7 @@ jobs:
 
   browser-release:
     needs: package
-    uses: ./.github/workflows/toolkit-typescript-ci-5655641cc09833b5233ecf83b814490bc2e5f861.yml                                                 # main
+    uses: ./.github/workflows/toolkit-typescript-ci-662fca939fe84f097ec885862abf5525b76873d6.yml                                                 # main
     with:
       node-version: '22'
       run-node-ci: false

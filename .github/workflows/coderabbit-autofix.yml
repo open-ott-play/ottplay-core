@@ -26,7 +26,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' ||
        (github.event.context == 'CodeRabbit' && github.event.state == 'success' &&
         github.event.sender.login == 'coderabbitai[bot]' && github.event.sender.type == 'Bot'))
-    uses: ./.github/workflows/toolkit-coderabbit-autofix-reusable-5655641cc09833b5233ecf83b814490bc2e5f861.yml                                                 # main
+    uses: ./.github/workflows/toolkit-coderabbit-autofix-reusable-662fca939fe84f097ec885862abf5525b76873d6.yml                                                 # main
     with:
       pull-request-number: ${{ inputs.pull-request-number || '' }}
       expected-head: ${{ inputs.expected-head || '' }}

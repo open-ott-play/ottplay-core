@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   scope:
-    uses: ./.github/workflows/toolkit-change-scope-5655641cc09833b5233ecf83b814490bc2e5f861.yml                                                 # main
+    uses: ./.github/workflows/toolkit-change-scope-662fca939fe84f097ec885862abf5525b76873d6.yml                                                 # main
     with:
       runner: ${{ vars.CI_RUNNER_MODE == 'k3s' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 'ottplay-k3s-linux-x64' || 'ubuntu-latest' }}
       force-full: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
@@ -208,7 +208,7 @@ jobs:
     needs: [scope, portable]
     # PRs and merge queues use the identical required Quality gate route once.
     if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' && (needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only') }}
-    uses: ./.github/workflows/toolkit-typescript-ci-5655641cc09833b5233ecf83b814490bc2e5f861.yml                                                 # main
+    uses: ./.github/workflows/toolkit-typescript-ci-662fca939fe84f097ec885862abf5525b76873d6.yml                                                 # main
     with:
       node-version: '22'
       run-node-ci: false
@@ -290,9 +290,9 @@ jobs:
           - repository: open-ott-play/ottplay-core
             destination: ottplay-foss2/vendor
             files: '["ottplay-core.js","ottplay-core.manifest.json","ottplay-core.LICENSE.txt"]'
-    uses: ./.github/workflows/toolkit-vendor-update-5655641cc09833b5233ecf83b814490bc2e5f861.yml                                                 # main
+    uses: ./.github/workflows/toolkit-vendor-update-662fca939fe84f097ec885862abf5525b76873d6.yml                                                 # main
     with:
-      toolkit-revision: '5655641cc09833b5233ecf83b814490bc2e5f861'
+      toolkit-revision: '662fca939fe84f097ec885862abf5525b76873d6'
       source-workflow: .github/workflows/core.yml
       source-tree: shared-core
       artifact-id: ${{ needs.portable.outputs.artifact-id }}
