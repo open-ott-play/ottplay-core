@@ -5,12 +5,18 @@ small, deliberately explicit job/step blocks that control runner admission.
 """
 
 import ast
+import hashlib
+import json
 import re
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+TOOLKIT = "victron-venus/venus-os-ci-toolkit/.github/workflows/"
+CORE = ".github/workflows/core.yml"
+LOCK = ".github/ci-toolkit-workflows.lock.json"
 GENERIC = "ottplay-k3s-linux-x64"
 KVM = "ottplay-k3s-kvm-x64"
 RELEASE = "ottplay-k3s-release-x64"
@@ -44,20 +50,56 @@ def named_step(job, name):
     return next(step for step in steps(job) if step.startswith("name: " + name + "\n"))
 
 
-def delivery_revision(job):
-    """Read a matching pinned call and input, excluding comments and duplicates."""
-    matches = re.findall(
-        r"^    uses: victron-venus/venus-os-ci-toolkit/\.github/workflows/"
-        r"vendor-update\.yml@([0-9a-f]{40})[ \t]*(?:#[^\n]*)?$",
+def toolkit_revision(job, job_id, workflow, root=ROOT):
+    """The toolkit revision this job runs: a remote call's pin or a locked bundle's.
+
+    A remote call names its revision in the `uses:` line. A generated bundle
+    names it in the file name, and the lock records the call that rendered it,
+    the source path, the source revision and the content hash; all of them must
+    agree with the file the runner would execute.
+    """
+    remote = re.findall(
+        r"^    uses: " + re.escape(TOOLKIT + workflow + ".yml") + r"@([0-9a-f]{40})[ \t]*(?:#[^\n]*)?$",
         job,
         re.M,
     )
+    bundle = re.findall(
+        r"^    uses: \./\.github/workflows/toolkit-" + re.escape(workflow) + r"-([0-9a-f]{40})\.yml[ \t]*(?:#[^\n]*)?$",
+        job,
+        re.M,
+    )
+    if len(remote) + len(bundle) != 1:
+        return None
+    if remote:
+        return remote[0]
+    relative = ".github/workflows/toolkit-" + workflow + "-" + bundle[0] + ".yml"
+    base = Path(root)
+    try:
+        locked = json.loads((base / LOCK).read_text())
+        recorded = locked["files"][relative]
+        call = locked["calls"][CORE][job_id]
+    except (OSError, KeyError, ValueError):
+        return None
+    if call != TOOLKIT + workflow + ".yml@" + bundle[0]:
+        return None
+    if recorded.get("source_path") != ".github/workflows/" + workflow + ".yml":
+        return None
+    if recorded.get("source_sha") != bundle[0]:
+        return None
+    if hashlib.sha256((base / relative).read_bytes()).hexdigest() != recorded.get("sha256"):
+        return None
+    return bundle[0]
+
+
+def delivery_revision(job, root=ROOT):
+    """Read a matching pinned call and input, excluding comments and duplicates."""
+    revision = toolkit_revision(job, "deliver", "vendor-update", root=root)
     inputs = re.findall(
         r"^      toolkit-revision: '([0-9a-f]{40})'[ \t]*(?:#[^\n]*)?$",
         job,
         re.M,
     )
-    return matches[0] if len(matches) == 1 and inputs == matches else None
+    return revision if revision is not None and inputs == [revision] else None
 
 
 class WorkflowRoutingTests(unittest.TestCase):
@@ -157,11 +199,40 @@ class WorkflowRoutingTests(unittest.TestCase):
         mismatched = "      toolkit-revision: '" + "b" * 40 + "'\n"
         self.assertIsNone(delivery_revision(call + mismatched + "      # " + revision.strip() + "\n"))
 
+    def test_a_vendored_delivery_resolves_through_the_lock(self):
+        """A generated delivery call counts only as the recorded render of its revision."""
+        sha = "a" * 40
+        bundle = ".github/workflows/toolkit-vendor-update-" + sha + ".yml"
+        call = "    uses: ./" + bundle + "                         # main\n"
+        revision = "      toolkit-revision: '" + sha + "'\n"
+
+        def delivery(recorded=None, content=b"vendored delivery\n", inputs=revision):
+            directory = tempfile.TemporaryDirectory()
+            self.addCleanup(directory.cleanup)
+            root = Path(directory.name)
+            (root / bundle).parent.mkdir(parents=True)
+            (root / bundle).write_bytes(content)
+            (root / LOCK).write_text(json.dumps({
+                "calls": {CORE: {"deliver": TOOLKIT + "vendor-update.yml@" + (recorded or sha)}},
+                "files": {bundle: {
+                    "sha256": hashlib.sha256(b"vendored delivery\n").hexdigest(),
+                    "source_path": ".github/workflows/vendor-update.yml",
+                    "source_sha": sha,
+                }},
+            }))
+            return delivery_revision(call + inputs, root=root)
+
+        self.assertEqual(delivery(), sha)
+        self.assertIsNone(delivery(recorded="b" * 40))
+        self.assertIsNone(delivery(content=b"hand edited\n"))
+        self.assertIsNone(delivery(inputs="      toolkit-revision: '" + "b" * 40 + "'\n"))
+        self.assertIsNone(delivery(inputs=revision + revision))
+
     def test_scope_and_all_linux_jobs_route_directly_without_hosted_bootstrap(self):
         workflow = jobs("core.yml")
         self.assertEqual(set(workflow), {"scope", "portable", "browser-client", "browser-compatibility", "browser-qualification", "wire-contracts", "deliver"})
         self.assertIn("runner: " + routed(GENERIC, "ubuntu-latest"), workflow["scope"])
-        self.assertRegex(workflow["scope"], r"change-scope\.yml@[0-9a-f]{40}(?:[ \t]+#[^\n]*)?\n")
+        self.assertIsNotNone(toolkit_revision(workflow["scope"], "scope", "change-scope"))
         for name in ("portable", "browser-client", "wire-contracts"):
             job = workflow[name]
             self.assertIn("runs-on: " + routed(GENERIC, "ubuntu-latest"), job)

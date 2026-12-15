@@ -1,0 +1,74 @@
+{
+  "calls": {
+    ".github/workflows/auto-approve.yml": {
+      "auto-approve": "victron-venus/venus-os-ci-toolkit/.github/workflows/auto-approve-reusable.yml@5655641cc09833b5233ecf83b814490bc2e5f861"
+    },
+    ".github/workflows/auto-merge.yml": {
+      "auto-merge": "victron-venus/venus-os-ci-toolkit/.github/workflows/auto-merge.yml@5655641cc09833b5233ecf83b814490bc2e5f861",
+      "recover-auto-merge": "victron-venus/venus-os-ci-toolkit/.github/workflows/auto-merge.yml@5655641cc09833b5233ecf83b814490bc2e5f861",
+      "withdraw-auto-merge": "victron-venus/venus-os-ci-toolkit/.github/workflows/auto-merge.yml@5655641cc09833b5233ecf83b814490bc2e5f861"
+    },
+    ".github/workflows/coderabbit-autofix.yml": {
+      "request-autofix": "victron-venus/venus-os-ci-toolkit/.github/workflows/coderabbit-autofix-reusable.yml@5655641cc09833b5233ecf83b814490bc2e5f861"
+    },
+    ".github/workflows/coderabbit-review.yml": {
+      "request-review": "victron-venus/venus-os-ci-toolkit/.github/workflows/coderabbit-review-reusable.yml@5655641cc09833b5233ecf83b814490bc2e5f861"
+    },
+    ".github/workflows/core-release-validation.yml": {
+      "browser-compatibility": "victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@5655641cc09833b5233ecf83b814490bc2e5f861",
+      "scope": "victron-venus/venus-os-ci-toolkit/.github/workflows/change-scope.yml@5655641cc09833b5233ecf83b814490bc2e5f861"
+    },
+    ".github/workflows/core.yml": {
+      "browser-compatibility": "victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@5655641cc09833b5233ecf83b814490bc2e5f861",
+      "deliver": "victron-venus/venus-os-ci-toolkit/.github/workflows/vendor-update.yml@5655641cc09833b5233ecf83b814490bc2e5f861",
+      "scope": "victron-venus/venus-os-ci-toolkit/.github/workflows/change-scope.yml@5655641cc09833b5233ecf83b814490bc2e5f861"
+    },
+    ".github/workflows/release-build.yml": {
+      "browser-release": "victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@5655641cc09833b5233ecf83b814490bc2e5f861"
+    }
+  },
+  "files": {
+    ".github/workflows/toolkit-auto-approve-reusable-5655641cc09833b5233ecf83b814490bc2e5f861.yml": {
+      "sha256": "4831e96db41e9ced6e26da4e53b88b7f2ee633bac0c84db0d26bc940f06f53ad",
+      "source_path": ".github/workflows/auto-approve-reusable.yml",
+      "source_sha": "5655641cc09833b5233ecf83b814490bc2e5f861"
+    },
+    ".github/workflows/toolkit-auto-merge-5655641cc09833b5233ecf83b814490bc2e5f861.yml": {
+      "sha256": "8aca19c4e52c1f2f671926ba4884b9cd2095009c78d9b2810e5556686d1933a5",
+      "source_path": ".github/workflows/auto-merge.yml",
+      "source_sha": "5655641cc09833b5233ecf83b814490bc2e5f861"
+    },
+    ".github/workflows/toolkit-change-scope-5655641cc09833b5233ecf83b814490bc2e5f861.yml": {
+      "sha256": "1f449803500652c59f92a4decc4e145fd6a924f597bfa078a0542d46e477133f",
+      "source_path": ".github/workflows/change-scope.yml",
+      "source_sha": "5655641cc09833b5233ecf83b814490bc2e5f861"
+    },
+    ".github/workflows/toolkit-coderabbit-autofix-reusable-5655641cc09833b5233ecf83b814490bc2e5f861.yml": {
+      "sha256": "aced342ad2e8474f04aa9719fab4a9cd50245d01be862cdfe9040efea0290d5a",
+      "source_path": ".github/workflows/coderabbit-autofix-reusable.yml",
+      "source_sha": "5655641cc09833b5233ecf83b814490bc2e5f861"
+    },
+    ".github/workflows/toolkit-coderabbit-review-reusable-5655641cc09833b5233ecf83b814490bc2e5f861.yml": {
+      "sha256": "e79bb2e49dd99ccc152ea0dd3d1c24d49dadd56fa1fcd114c9ac1861eb68138b",
+      "source_path": ".github/workflows/coderabbit-review-reusable.yml",
+      "source_sha": "5655641cc09833b5233ecf83b814490bc2e5f861"
+    },
+    ".github/workflows/toolkit-typescript-ci-5655641cc09833b5233ecf83b814490bc2e5f861.yml": {
+      "sha256": "e9919d199781256f378a4e8bb0713473fc9f9762f88f7c615d00627833202973",
+      "source_path": ".github/workflows/typescript-ci.yml",
+      "source_sha": "5655641cc09833b5233ecf83b814490bc2e5f861"
+    },
+    ".github/workflows/toolkit-vendor-update-5655641cc09833b5233ecf83b814490bc2e5f861.yml": {
+      "sha256": "1d9be5eca3a39ce1dad43cdf5c64fe88ed2c16d207ba56e1dcc5fe5e8ed63e23",
+      "source_path": ".github/workflows/vendor-update.yml",
+      "source_sha": "5655641cc09833b5233ecf83b814490bc2e5f861"
+    }
+  },
+  "local": {
+    ".github/workflows/quality-gate.yml": {
+      "check-1": ".github/workflows/toolkit-drift.yml"
+    }
+  },
+  "schema": 1,
+  "upstream": "victron-venus/venus-os-ci-toolkit"
+}
