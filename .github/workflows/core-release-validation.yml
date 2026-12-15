@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   scope:
-    uses: ./.github/workflows/toolkit-change-scope-2cdf603f9933740252f038af4218c2a2547aa6a3.yml                         # main
+    uses: ./.github/workflows/toolkit-change-scope-5655641cc09833b5233ecf83b814490bc2e5f861.yml                                                 # main
     with:
       runner: ${{ vars.CI_RUNNER_MODE == 'k3s' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 'ottplay-k3s-linux-x64' || 'ubuntu-latest' }}
       force-full: ${{ inputs.force-full }}
@@ -210,7 +210,7 @@ jobs:
   browser-compatibility:
     needs: [scope, portable]
     if: ${{ needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only' }}
-    uses: ./.github/workflows/toolkit-typescript-ci-2cdf603f9933740252f038af4218c2a2547aa6a3.yml                         # main
+    uses: ./.github/workflows/toolkit-typescript-ci-5655641cc09833b5233ecf83b814490bc2e5f861.yml                                                 # main
     with:
       node-version: '22'
       run-node-ci: false
