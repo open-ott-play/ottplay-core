@@ -106,6 +106,7 @@ class CoreReleaseTests(unittest.TestCase):
                         ".release-policy.json",
                         "scripts/release.py",
                         "scripts/version_plan.py",
+                        "scripts/version_state.py",
                         "scripts/release_version_adapter.py",
                         "scripts/release_control.py",
                         "scripts/async_process.py",
