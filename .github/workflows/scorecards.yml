@@ -49,7 +49,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: victron-venus/venus-os-ci-toolkit
-          ref: a6983b980c6c0a1a29fcc1959cc54de4cb80265d
+          ref: 4ca9fd7be6ebb96a1dc3f5a26e1e6f0f325b612f
           path: .scorecard-toolkit
           persist-credentials: false
 
