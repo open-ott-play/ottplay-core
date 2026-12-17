@@ -112,16 +112,25 @@ class CoreRequiredContextTests(unittest.TestCase):
         self.assertEqual(
             self.wrapper["jobs"]["scope"]["with"]["required-paths"], '["CHANGELOG.md"]'
         )
-        for name in (
-            "portable",
-            "browser-client",
-            "browser-compatibility",
-            "wire-contracts",
-        ):
+        # The legs that consume the compiled payload also read the declared surface,
+        # so a diff that cannot reach it skips them; the contract lane still runs.
+        for name in ("portable", "browser-client", "browser-compatibility"):
             self.assertEqual(
                 self.wrapper["jobs"][name]["if"],
-                "${{ needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only' }}",
+                "${{ (needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only')"
+                " && needs.scope.outputs.platform != 'false' }}",
             )
+        self.assertEqual(
+            self.wrapper["jobs"]["wire-contracts"]["if"],
+            "${{ needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only' }}",
+        )
+        self.assertEqual(
+            json.loads(self.wrapper["jobs"]["scope"]["with"]["platform-paths"]),
+            json.loads(self.workflow_core()["jobs"]["scope"]["with"]["platform-paths"]),
+        )
+
+    def workflow_core(self):
+        return yaml.safe_load((ROOT / ".github/workflows/core.yml").read_text())
 
     def test_outer_and_inner_documentation_paths_agree(self):
         policy = json.loads((ROOT / ".release-policy.json").read_text())["change_scope"]
