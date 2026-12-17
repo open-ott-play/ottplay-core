@@ -23,6 +23,39 @@ python3 -m unittest discover -s scripts/tests -v
 
 The README describes pinned consumer checkouts and full distribution verification. JVM/JS host tests, browser qualification, optional Apple targets and signed consumer delivery are separate. Regenerate Kotlin npm lockfiles from Gradle-generated build/js package metadata when changing dependency overrides.
 
+### Compiler and dependency bumps
+
+The Kotlin/JS framework declares its own npm test dependencies, so the version in
+`plugins { kotlin("multiplatform") version … }` decides what
+`shared-core/kotlin-js-store/package-lock.json` has to contain. A plugin bump that
+does not regenerate that lock fails `:kotlinStorePackageLock` on every head with
+`Lock file was changed. Run the kotlinUpgradePackageLock task to actualize lock
+file`, and nothing else in the build names the reason:
+
+```sh
+(cd shared-core && ./gradlew kotlinUpgradePackageLock)
+git add shared-core/kotlin-js-store/package-lock.json
+```
+
+Keep the `0.0.0-state` version selectors in place — the release plan stamps them —
+and check them with `python3 scripts/version_state.py check`. Kotlin 2.5.0 also
+moved the generated declarations to
+`build/compileSync/js/main/productionExecutable/typescript-definitions/`, which is
+where `scripts/distribute.cjs` reads them from; `npm --prefix shared-core run
+pack:core` is the step that proves a bump did not strand them. Prove the release
+shape as well as the placeholder one: stamp the plan version over
+`shared-core/package.json` and the lock's four selectors, then build and pack.
+
+Kotlin 2.5.0 is newer than CodeQL's Java extractor accepts — `Kotlin version 2.5.0
+is too recent. CodeQL currently supports versions below 2.4.30` — so
+`Analyze (java-kotlin)` cannot pass while the compiler stays on 2.5.0, and no
+newer CodeQL bundle changes that because the bound is compiled into the extractor.
+A red `Analyze (java-kotlin)` is therefore an upstream ceiling, not a regression of
+the diff in front of you. That check is also listed among `main`'s required
+contexts, and #220, #221 and #222 all merged while it was red, so treat the listing
+as unenforced rather than as permission to weaken the analysis: never remove the
+language or the context to make a check list green.
+
 The [CI workflow](.github/workflows/core.yml) is the authoritative list of required jobs.
 Use isolated test data and temporary outputs. Never run a device write, unlock,
 deployment or publication command merely to validate a documentation change.
