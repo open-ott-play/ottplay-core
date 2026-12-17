@@ -23,7 +23,7 @@
   "release_notes": "CHANGELOG.md",
   "single_entry_ci": false,
   "fuzzing": {
-    "toolkit_ref": "d1dcd6a948c6965481a57a4790cb3188f0465e75"
+    "toolkit_ref": "89b4bf4acc70d715ee546e264a837f18adbc4add"
   },
   "versioning": {
     "schema": 1,
@@ -78,12 +78,12 @@
         "value": "package"
       }
     ],
-    "toolkit_revision": "d1dcd6a948c6965481a57a4790cb3188f0465e75",
+    "toolkit_revision": "89b4bf4acc70d715ee546e264a837f18adbc4add",
     "required_build_receipts": [
       "release-inputs-shared-core.json"
     ]
   },
-  "toolkit_revision": "d1dcd6a948c6965481a57a4790cb3188f0465e75",
+  "toolkit_revision": "89b4bf4acc70d715ee546e264a837f18adbc4add",
   "change_scope": {
     "documentation_paths": [
       "GOVERNANCE.md",
