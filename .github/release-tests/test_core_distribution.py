@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from scripts import version_plan
+from scripts import change_scope, version_plan
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location(
@@ -256,7 +256,8 @@ class CoreReleaseTests(unittest.TestCase):
         )
         # The required PR/release route does not inherit the standalone deduplication.
         expected["browser-compatibility"]["if"] = (
-            "${{ needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only' }}"
+            "${{ (needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only')"
+            " && needs.scope.outputs.platform != 'false' }}"
         )
         expected["browser-compatibility"]["with"]["browser-extended"] = False
         self.assertEqual(qualification["jobs"], expected)
@@ -286,7 +287,8 @@ class CoreReleaseTests(unittest.TestCase):
         browser = original["jobs"]["browser-compatibility"]
         self.assertEqual(browser["if"],
             "${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' && "
-            "(needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only') }}")
+            "(needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only') && "
+            "needs.scope.outputs.platform != 'false' }}")
         self.assertEqual(browser["with"]["browser-extended"],
             "${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}")
         self.assertTrue({"pull_request", "merge_group"}.issubset(required.get("on", required.get(True))))
@@ -322,6 +324,83 @@ class CoreReleaseTests(unittest.TestCase):
                 executed = subprocess.run([sys.executable, "-c", script],
                     env={**os.environ, "RESULTS": json.dumps(results)}, capture_output=True, text=True)
                 self.assertEqual(executed.returncode == 0, result == "success", executed.stderr)
+
+
+class PlatformSurfaceTests(unittest.TestCase):
+    """A diff that cannot reach the compiled payload skips only the legs that build it."""
+
+    PAYLOAD_PATHS = ("shared-core/", "fuzz/", "ottplay-foss2/", "scripts/")
+    GATED = ("portable", "browser-client", "browser-compatibility")
+
+    def workflow(self, name):
+        return yaml.safe_load((ROOT / ".github/workflows" / name).read_text())
+
+    def surface(self, name):
+        return json.loads(self.workflow(name)["jobs"]["scope"]["with"]["platform-paths"])
+
+    def test_both_workflows_declare_the_same_surface(self):
+        delivery = self.surface("core.yml")
+        self.assertEqual(self.surface("core-release-validation.yml"), delivery)
+        scope = frozenset(delivery)
+        for path in self.PAYLOAD_PATHS:
+            self.assertIn(path, delivery)
+            self.assertTrue(change_scope.in_surface(path + "anything", scope), path)
+        self.assertTrue(change_scope.in_surface(".github/fuzz.json", scope))
+        # A workflow or documentation edit is outside the surface by declaration.
+        for path in (".github/workflows/core.yml", ".github/workflows/quality-gate.yml",
+                     ".github/release-tests/test_core_distribution.py", "CONTRIBUTING.md"):
+            self.assertFalse(change_scope.in_surface(path, scope), path)
+
+    def test_classifier_keeps_the_payload_for_the_payload_and_drops_it_for_workflows(self):
+        cases = {
+            "shared-core/src/commonMain/kotlin/play/ott/core/GuideFeed.kt": (True, True),
+            ".github/workflows/core.yml": (True, False),
+            "CONTRIBUTING.md": (False, False),
+        }
+        for name, (run, platform) in cases.items():
+            with self.subTest(changed=name):
+                decision, verdict = self.classify(name)
+                self.assertEqual(decision["run"], run)
+                self.assertEqual(verdict["platform"], platform)
+
+    def classify(self, changed):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for command in (("init", "-b", "main"), ("config", "user.name", "Scope Fixture"),
+                            ("config", "user.email", "scope@example.invalid"),
+                            ("config", "commit.gpgSign", "false")):
+                subprocess.run(("git", *command), cwd=root, check=True, capture_output=True)
+            base_files = ("shared-core/src/Main.kt", ".github/workflows/core.yml", "CONTRIBUTING.md")
+            for name in base_files:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("base\n")
+            subprocess.run(("git", "add", "-A"), cwd=root, check=True, capture_output=True)
+            subprocess.run(("git", "commit", "-m", "base"), cwd=root, check=True, capture_output=True)
+            base = subprocess.run(("git", "rev-parse", "HEAD"), cwd=root, check=True,
+                                  capture_output=True, text=True).stdout.strip()
+            target = root / changed
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text((target.read_text() if target.exists() else "") + "changed\n")
+            subprocess.run(("git", "add", "-A"), cwd=root, check=True, capture_output=True)
+            subprocess.run(("git", "commit", "-m", "change"), cwd=root, check=True, capture_output=True)
+            head = subprocess.run(("git", "rev-parse", "HEAD"), cwd=root, check=True,
+                                  capture_output=True, text=True).stdout.strip()
+            return change_scope.observe(
+                root, "push", {"before": base, "after": head}, (), (),
+                self.surface("core.yml"), False,
+            )
+
+    def test_only_the_compiled_legs_read_the_platform_verdict(self):
+        for name in ("core.yml", "core-release-validation.yml"):
+            jobs = self.workflow(name)["jobs"]
+            for job in self.GATED:
+                self.assertIn("needs.scope.outputs.platform != 'false'", jobs[job]["if"], f"{name}:{job}")
+            # The cheap contract lane keeps running for a workflow edit.
+            self.assertNotIn("platform", jobs["wire-contracts"]["if"], name)
+        # Publication needs bytes this run actually built and qualified.
+        self.assertEqual(self.workflow("core.yml")["jobs"]["deliver"]["if"].count(
+            "needs.portable.result == 'success'"), 1)
 
 
 if __name__ == "__main__":
