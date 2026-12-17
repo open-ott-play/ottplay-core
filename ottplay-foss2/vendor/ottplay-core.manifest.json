@@ -1,22 +1,22 @@
 {
   "schema": 1,
   "name": "ottplay-shared-core",
-  "version": "0.1.5",
+  "version": "0.0.0-state",
   "source": {
-    "sha256": "1e95c8af8b2b65c63e7a0f73e5213519d0e934146ab795af8b6ac454a65cbe51",
+    "sha256": "fc2139b8cbbc22fc7364e1b68c978b3b1c07fa9b4a044f59b443f73c08d5e873",
     "files": {
       "LICENSE": "ec6a17ce723ea8b4c6b08f277ab84750440a8c3e5401aaa9f4e4e9d5fd0fd72c",
-      "build.gradle.kts": "1dae164fe2ef5b07c825ca0e2c5d09a8052bd081ab5ef216862f38a7c56dd504",
+      "build.gradle.kts": "19af9419b375e07293c28ecd0bd3d5b540aae73716c466e53798a040aece9458",
       "gradle.properties": "dd942c44c3d22f584bcdea5f5f72325b7b49af1b42a5e73ed0b82ef665d1c9e1",
       "gradle/wrapper/gradle-wrapper.jar": "3b8a25775a69158b5ad2b1d17a80a88dc7b40a352a73eb27d06c612a7ce68e98",
       "gradle/wrapper/gradle-wrapper.properties": "2c04b3402255168023874ba00cca83f3cb87315c47ad2230a5b41424222ae8b4",
-      "kotlin-js-store/package-lock.json": "88ca5df27160a8069a638562f283255e9c83fe032deb73f1debb895d54d8b958",
+      "kotlin-js-store/package-lock.json": "2b0776f0e80db45f3881556993388ccba12b4c5125f4260f0e649d23b46a5e5e",
       "licenses/kotlin-LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
       "licenses/kotlin-NOTICE.txt": "0b09a83d3ef7795c7dec65e815866597c066c53898f2852a76599b8f5552941a",
-      "package-lock.json": "abc30046a9ddf38c19f43ef4081231747ed4cc94bc0f4d85a32c47e0a28c6a0d",
-      "package.json": "7442062b25b93cddc178e6b3c80a07d22650b97c9f535ffb5691147e7ecb7548",
+      "package-lock.json": "8cb624857c4e63d4c44ddd652ea3811913879e1f110d37d10d9405c8f4fb0980",
+      "package.json": "669820fec7ae024a13f1dc25db796210351426db8b5ea77d1d91e3f99af463fc",
       "scripts/canonical-js.cjs": "6f16fad688335bb753bb76e4875f3d64b1c213f9d19c1fc269f441f2a043ecff",
-      "scripts/distribute.cjs": "be62c1843bf1dcac3202a9959b625838649e8b2b307fd25a7685914cc29081e1",
+      "scripts/distribute.cjs": "564011bdb4ec1797594fec24022951c6a70ef87225c1e238a3b1994b09cc6acc",
       "scripts/minify-js.cjs": "9be597ae8bfb8f7d29872835b545e78c97239d0422d35bed0d97110ad8d35525",
       "settings.gradle.kts": "de8cc9d9be33ed5e41247734b1cbac66deb0d372f550e2e263033ecb7e18ce05",
       "src/commonMain/kotlin/play/ott/core/Archive.kt": "6c588d4c4696f98e34f40e3253c98d072db2b656d4184e47ffd6c06b6c667522",
@@ -160,22 +160,22 @@
     }
   },
   "runtime": {
-    "kotlin": "2.4.21",
+    "kotlin": "2.5.0",
     "jvm": 17,
     "javascript": "ES5 with core-js 3.50.0 on legacy hosts"
   },
   "artifacts": {
     "ottplay-core.js": {
-      "sha256": "4cb440a19203f652003f55b1ba8a08742396e84e7601cfd1868b469cb4bf7e35",
-      "bytes": 497062
+      "sha256": "ff4f3746f7599844bb468d517561b87b09e330229505b6405c6f1d20cfb2ce0d",
+      "bytes": 683662
     },
     "ottplay-core.d.ts": {
-      "sha256": "3283edb6a0828d2268ba1c46849a32a02c1e016538440e42799e6d868b3e6bf3",
+      "sha256": "7c1e5b4530d47da462292ea23713c56fdae57714d3cecb353ba57ff3cfba0012",
       "bytes": 30939
     },
     "ottplay-core.jar": {
-      "sha256": "3a91a08eef6b65968e0b32163207c2e1bb4dda9a7eb1fa6105cd4b1ff5e6a903",
-      "bytes": 728234
+      "sha256": "45edc8a2e01d8efe65e36018d0bdb7a3291edc3eaa82e2ad6d1428351d1a0ebc",
+      "bytes": 726540
     },
     "ottplay-core.LICENSE.txt": {
       "sha256": "1e72da3623b91daad1013e577c3611ad6ed314da508b757abe9a1b27a88a14cc",
