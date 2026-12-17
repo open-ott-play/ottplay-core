@@ -101,7 +101,16 @@ class CoreRequiredContextTests(unittest.TestCase):
         self.assertNotIn("if", call)
         self.assertEqual(
             call["with"]["force-full"],
-            "${{ inputs.force-full || needs.scope.outputs.run != 'false' }}",
+            "${{ inputs.force-full || (needs.scope.outputs.run != 'false'"
+            " && needs.scope.outputs.platform != 'false') }}",
+        )
+        (classifier,) = [
+            step for step in self.quality["jobs"]["scope"]["steps"]
+            if step.get("id") == "scope"
+        ]
+        self.assertEqual(
+            json.loads(classifier["env"]["PLATFORM_PATHS"]),
+            json.loads(self.wrapper["jobs"]["scope"]["with"]["platform-paths"]),
         )
         events = self.wrapper.get("on", self.wrapper.get(True))
         self.assertIs(events["workflow_call"]["inputs"]["force-full"]["default"], True)

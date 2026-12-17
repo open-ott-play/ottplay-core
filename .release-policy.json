@@ -111,6 +111,14 @@
     ],
     "always_validate_workflows": [
       "core-release-validation.yml"
+    ],
+    "platform_paths": [
+      "shared-core/",
+      "fuzz/",
+      "ottplay-foss2/",
+      "scripts/",
+      ".github/fuzz.json",
+      ".github/requirements-workflow-contracts.txt"
     ]
   },
   "release_concurrency": {
@@ -118,7 +126,7 @@
   },
   "validation_inputs": {
     "core-release-validation.yml": {
-      "force-full": "${{ inputs.force-full || needs.scope.outputs.run != 'false' }}"
+      "force-full": "${{ inputs.force-full || (needs.scope.outputs.run != 'false' && needs.scope.outputs.platform != 'false') }}"
     }
   },
   "version_state": {
