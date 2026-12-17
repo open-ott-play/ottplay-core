@@ -336,11 +336,17 @@ class PlatformSurfaceTests(unittest.TestCase):
         return yaml.safe_load((ROOT / ".github/workflows" / name).read_text())
 
     def surface(self, name):
-        return json.loads(self.workflow(name)["jobs"]["scope"]["with"]["platform-paths"])
+        scope = self.workflow(name)["jobs"]["scope"]
+        if "with" in scope:
+            return json.loads(scope["with"]["platform-paths"])
+        (classifier,) = [step for step in scope["steps"] if step.get("id") == "scope"]
+        return json.loads(classifier["env"]["PLATFORM_PATHS"])
 
-    def test_both_workflows_declare_the_same_surface(self):
+    def test_every_calling_workflow_declares_the_same_surface(self):
         delivery = self.surface("core.yml")
-        self.assertEqual(self.surface("core-release-validation.yml"), delivery)
+        for name in ("core-release-validation.yml", "quality-gate.yml"):
+            with self.subTest(workflow=name):
+                self.assertEqual(self.surface(name), delivery)
         scope = frozenset(delivery)
         for path in self.PAYLOAD_PATHS:
             self.assertIn(path, delivery)
