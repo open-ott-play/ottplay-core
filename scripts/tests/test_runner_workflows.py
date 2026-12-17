@@ -168,13 +168,20 @@ class WorkflowRoutingTests(unittest.TestCase):
         condition = re.search(r"if: >-\n(.*?)\n    runs-on:", gate, re.S).group(1)
         condition = " ".join(condition.split())[3:-2].strip()
         for scope_run, reason in (("false", "documentation-only"), ("true", "source"), ("", ""), ("false", "unknown")):
-            for event in ("push", "workflow_dispatch", "pull_request"):
-                expression = condition.replace("always()", "True").replace("&&", "and").replace("||", "or")
-                for name, value in {"github.ref": "refs/heads/main", "github.event_name": event,
-                                    "needs.scope.outputs.run": scope_run, "needs.scope.outputs.reason": reason}.items():
-                    expression = expression.replace(name, repr(value))
-                selected = eval(expression, {"__builtins__": {}})
-                self.assertEqual(selected, event != "pull_request" and not (scope_run == "false" and reason == "documentation-only"))
+            for platform in ("true", "false"):
+                for event in ("push", "workflow_dispatch", "pull_request"):
+                    expression = condition.replace("always()", "True").replace("&&", "and").replace("||", "or")
+                    for name, value in {"github.ref": "refs/heads/main", "github.event_name": event,
+                                        "needs.scope.outputs.run": scope_run,
+                                        "needs.scope.outputs.reason": reason,
+                                        "needs.scope.outputs.platform": platform}.items():
+                        expression = expression.replace(name, repr(value))
+                    selected = eval(expression, {"__builtins__": {}})
+                    # The aggregate may only demand the matrix when a declared surface
+                    # is reached and the diff is not proven documentation.
+                    self.assertEqual(selected, event != "pull_request"
+                                     and not (scope_run == "false" and reason == "documentation-only")
+                                     and platform != "false")
         command = re.search(r"^        run: (.+)$", gate, re.M).group(1)
         for result in ("success", "failure", "skipped", "cancelled", "", "unknown"):
             with self.subTest(result=result):
