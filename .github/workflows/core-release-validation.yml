@@ -16,6 +16,12 @@ jobs:
     with:
       runner: ${{ vars.CI_RUNNER_MODE == 'k3s' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 'ottplay-k3s-linux-x64' || 'ubuntu-latest' }}
       force-full: ${{ inputs.force-full }}
+      # What the compiled payload and its browser qualification read. A diff outside
+      # every entry cannot change what those legs would report, so they skip; the
+      # contract jobs that validate this repository's workflows still run.
+      platform-paths: >-
+        ["shared-core/", "fuzz/", "ottplay-foss2/", "scripts/",
+        ".github/fuzz.json", ".github/requirements-workflow-contracts.txt"]
       required-paths: '["CHANGELOG.md"]'
       documentation-paths: >-
         ["GOVERNANCE.md", "ROADMAP.md", "CORE-DELIVERY.md", "contracts/README.md", "shared-core/README.md",
@@ -32,7 +38,7 @@ jobs:
 
   portable:
     needs: scope
-    if: ${{ needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only' }}
+    if: ${{ (needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only') && needs.scope.outputs.platform != 'false' }}
     runs-on: ${{ vars.CI_RUNNER_MODE == 'k3s' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 'ottplay-k3s-linux-x64' || 'ubuntu-latest' }}
     timeout-minutes: 25
     outputs:
@@ -95,7 +101,7 @@ jobs:
 
   browser-client:
     needs: [scope, portable]
-    if: ${{ needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only' }}
+    if: ${{ (needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only') && needs.scope.outputs.platform != 'false' }}
     runs-on: ${{ vars.CI_RUNNER_MODE == 'k3s' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 'ottplay-k3s-linux-x64' || 'ubuntu-latest' }}
     timeout-minutes: 15
     defaults:
@@ -209,7 +215,7 @@ jobs:
 
   browser-compatibility:
     needs: [scope, portable]
-    if: ${{ needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only' }}
+    if: ${{ (needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only') && needs.scope.outputs.platform != 'false' }}
     uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@ac435cf0038e3f886abe660ec34c8d769ce0d505                                                 # main
     with:
       node-version: '22'
