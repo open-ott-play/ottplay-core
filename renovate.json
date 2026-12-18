@@ -21,6 +21,26 @@
   ],
   "packageRules": [
     {
+      "description": [
+        "Hold the Kotlin compiler below CodeQL's extractor ceiling. The java-kotlin",
+        "analysis compiles shared-core, and any compiler at or above 2.4.30 aborts",
+        "the build with 'Kotlin version 2.5.0 is too recent. CodeQL currently",
+        "supports versions below 2.4.30', reddening a required context on every",
+        "head (open-ott-play/ottplay-core run 50384049087). The bound is compiled",
+        "into the extractor, so a newer CodeQL bundle does not lift it: raise this",
+        "hold together with a CodeQL release that supports the newer Kotlin, and",
+        "carry shared-core/kotlin-js-store/package-lock.json plus the generated",
+        "declaration path in shared-core/scripts/distribute.cjs with the bump."
+      ],
+      "matchManagers": [
+        "gradle"
+      ],
+      "matchPackageNames": [
+        "/^org\\.jetbrains\\.kotlin(?::|\\.)/"
+      ],
+      "allowedVersions": ">=2.4.21 <2.4.30"
+    },
+    {
       "matchManagers": [
         "gradle"
       ],
