@@ -36,13 +36,12 @@ async function build() {
     execFileSync(path.join(root, "gradlew"), ["--no-daemon", "jvmJar", "jsProductionExecutableCompileSync"], { cwd: root, stdio: "inherit" });
     fs.mkdirSync(dist, { recursive: true });
     const jsRoot = "build/compileSync/js/main/productionExecutable/kotlin/";
-    const typesRoot = "build/compileSync/js/main/productionExecutable/typescript-definitions/";
     const script = canonicalJavaScript(read(jsRoot + "OttPlayCore.js").toString()).replace(/^\/\/# sourceMappingURL=.*$/gm, "");
     // A stable browser name; CommonJS continues to use the compiler's exports.
     const alias = '\n;(function (root) { if (typeof module !== "object" || !module.exports) root.OttPlayCore = root["play.ott:ottplay-shared-core"]; }(typeof self !== "undefined" ? self : this));\n';
     const outputs = {
         "ottplay-core.js": Buffer.from(await minifyJavaScript(script + alias)),
-        "ottplay-core.d.ts": read(typesRoot + "OttPlayCore.d.ts"),
+        "ottplay-core.d.ts": read(jsRoot + "OttPlayCore.d.ts"),
         "ottplay-core.jar": read("build/libs/ottplay-shared-core-jvm-" + version + ".jar"),
         "ottplay-core.LICENSE.txt": Buffer.from(read("LICENSE") + "\nBundled Kotlin runtime:\n\n" + read("licenses/kotlin-NOTICE.txt") + "\n" + read("licenses/kotlin-LICENSE.txt"))
     };
