@@ -38,23 +38,26 @@ git add shared-core/kotlin-js-store/package-lock.json
 ```
 
 Keep the `0.0.0-state` version selectors in place — the release plan stamps them —
-and check them with `python3 scripts/version_state.py check`. Kotlin 2.5.0 also
-moved the generated declarations to
-`build/compileSync/js/main/productionExecutable/typescript-definitions/`, which is
-where `scripts/distribute.cjs` reads them from; `npm --prefix shared-core run
-pack:core` is the step that proves a bump did not strand them. Prove the release
+and check them with `python3 scripts/version_state.py check`. At the pinned
+compiler the declarations land beside the JavaScript bundle in
+`build/compileSync/js/main/productionExecutable/kotlin/`, which is where
+`scripts/distribute.cjs` reads `OttPlayCore.d.ts` from; `npm --prefix shared-core
+run pack:core` is the step that proves a bump did not strand them. Kotlin 2.5.0
+moves them to a separate `typescript-definitions/` directory, so the compiler and
+the distribution path in `scripts/distribute.cjs` move together. Prove the release
 shape as well as the placeholder one: stamp the plan version over
 `shared-core/package.json` and the lock's four selectors, then build and pack.
 
-Kotlin 2.5.0 is newer than CodeQL's Java extractor accepts — `Kotlin version 2.5.0
-is too recent. CodeQL currently supports versions below 2.4.30` — so
-`Analyze (java-kotlin)` cannot pass while the compiler stays on 2.5.0, and no
-newer CodeQL bundle changes that because the bound is compiled into the extractor.
-A red `Analyze (java-kotlin)` is therefore an upstream ceiling, not a regression of
-the diff in front of you. That check is also listed among `main`'s required
-contexts, and #220, #221 and #222 all merged while it was red, so treat the listing
-as unenforced rather than as permission to weaken the analysis: never remove the
-language or the context to make a check list green.
+The Kotlin compiler is held at 2.4.21 by `allowedVersions` in `renovate.json`
+because CodeQL's Java/Kotlin extractor runs over this build and rejects anything
+too new: `Analyze (java-kotlin)` aborted with `Kotlin version 2.5.0 is too recent.
+CodeQL currently supports versions below 2.4.30` (run 50384049087), and the bound
+is compiled into the extractor, so a newer CodeQL bundle does not lift it. 2.4.21
+is the newest Kotlin below that ceiling that exists. That check is listed among
+`main`'s required contexts, so a compiler above the ceiling reddens every head
+rather than any one diff. Raise the hold together with a CodeQL release that
+supports the newer Kotlin — never by removing the language or the context to make
+a check list green.
 
 The [CI workflow](.github/workflows/core.yml) is the authoritative list of required jobs.
 Use isolated test data and temporary outputs. Never run a device write, unlock,
