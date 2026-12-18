@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   scope:
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/change-scope.yml@519b64d280a16794c4cd47761f8466d4395fed9f                                                 # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/change-scope.yml@9a977edbc5541e4238ea6978da31ce4f1747bf87                                                 # main
     with:
       runner: ${{ vars.CI_RUNNER_MODE == 'k3s' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 'ottplay-k3s-linux-x64' || 'ubuntu-latest' }}
       force-full: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
@@ -214,7 +214,7 @@ jobs:
     needs: [scope, portable]
     # PRs and merge queues use the identical required Quality gate route once.
     if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' && (needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only') && needs.scope.outputs.platform != 'false' }}
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@519b64d280a16794c4cd47761f8466d4395fed9f                                                 # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@9a977edbc5541e4238ea6978da31ce4f1747bf87                                                 # main
     with:
       node-version: '22'
       run-node-ci: false
@@ -298,7 +298,7 @@ jobs:
           - repository: open-ott-play/ottplay-core
             destination: ottplay-foss2/vendor
             files: '["ottplay-core.js","ottplay-core.manifest.json","ottplay-core.LICENSE.txt"]'
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/vendor-update.yml@519b64d280a16794c4cd47761f8466d4395fed9f                                                 # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/vendor-update.yml@9a977edbc5541e4238ea6978da31ce4f1747bf87                                                 # main
     with:
       toolkit-revision: 'd1dcd6a948c6965481a57a4790cb3188f0465e75'
       source-workflow: .github/workflows/core.yml
