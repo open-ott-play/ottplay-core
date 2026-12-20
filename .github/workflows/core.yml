@@ -300,7 +300,7 @@ jobs:
             files: '["ottplay-core.js","ottplay-core.manifest.json","ottplay-core.LICENSE.txt"]'
     uses: victron-venus/venus-os-ci-toolkit/.github/workflows/vendor-update.yml@cb4d137be3e488c9b3d16a0cca85da506dde5833                                                 # main
     with:
-      toolkit-revision: 'd1dcd6a948c6965481a57a4790cb3188f0465e75'
+      toolkit-revision: 'cb4d137be3e488c9b3d16a0cca85da506dde5833'
       source-workflow: .github/workflows/core.yml
       source-tree: shared-core
       artifact-id: ${{ needs.portable.outputs.artifact-id }}
