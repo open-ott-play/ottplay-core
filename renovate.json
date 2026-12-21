@@ -22,6 +22,26 @@
   "packageRules": [
     {
       "description": [
+        "Hold core-js-bundle below 3.52.0. 3.52.0 ships a web-platform XMLHttpRequest",
+        "polyfill that wraps the native prototype's open/send (forced: true, so it",
+        "patches every environment that has an XHR), and the wrapped open hands the",
+        "fake XHR in the FOSS2 app suite a URL object instead of the string the app",
+        "passes: open-ott-play/ottplay-core#251 failed 19 Local helper tests before",
+        "any test read a vendor version. This bundle is vendored for language",
+        "features only, so a web-API polyfill is a reviewed decision rather than an",
+        "automatic bump: lift the hold when the XHR wrapper stops intercepting",
+        "open with a non-string, or together with an app-side contract for it."
+      ],
+      "matchPackageNames": [
+        "core-js-bundle"
+      ],
+      "matchFileNames": [
+        "ottplay-foss2/package.json"
+      ],
+      "allowedVersions": "<3.52.0"
+    },
+    {
+      "description": [
         "Hold the Kotlin compiler below CodeQL's extractor ceiling. The java-kotlin",
         "analysis compiles shared-core, and any compiler at or above 2.4.30 aborts",
         "the build with 'Kotlin version 2.5.0 is too recent. CodeQL currently",
