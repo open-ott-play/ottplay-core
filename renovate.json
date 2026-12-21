@@ -22,15 +22,21 @@
   "packageRules": [
     {
       "description": [
-        "Hold core-js-bundle below 3.52.0. 3.52.0 ships a web-platform XMLHttpRequest",
-        "polyfill that wraps the native prototype's open/send (forced: true, so it",
-        "patches every environment that has an XHR), and the wrapped open hands the",
-        "fake XHR in the FOSS2 app suite a URL object instead of the string the app",
-        "passes: open-ott-play/ottplay-core#251 failed 19 Local helper tests before",
-        "any test read a vendor version. This bundle is vendored for language",
-        "features only, so a web-API polyfill is a reviewed decision rather than an",
-        "automatic bump: lift the hold when the XHR wrapper stops intercepting",
-        "open with a non-string, or together with an app-side contract for it."
+        "Hold core-js-bundle below 3.52.0, in ottplay-foss2/package.json only. The",
+        "matchFileNames glob beside this rule is the whole scope: shared-core/package.json",
+        "is deliberately outside it, because its ES5 simulation contexts carry no",
+        "XMLHttpRequest and 3.52.0 passes there (npm run pack:core and check:js).",
+        "3.52.0 ships a web-platform XMLHttpRequest polyfill that wraps the native",
+        "prototype's open/send (forced: true, so it patches every environment that has",
+        "an XHR), and the wrapped open hands the fake XHR in the FOSS2 app suite a URL",
+        "object instead of the string the app passes: open-ott-play/ottplay-core#251",
+        "failed 19 Local helper tests at f.requests[0].url, stack 'at",
+        "XMLHttpRequest.open (core-js.min.js)', before any test read a vendor version.",
+        "This bundle is vendored for language features only, so a web-API polyfill is a",
+        "reviewed decision rather than an automatic bump. Lift the hold only when the",
+        "XHR wrapper stops intercepting open with a non-string, or when the app adopts",
+        "the polyfill deliberately with its own app-side contract, and never widen",
+        "matchFileNames to carry the lift."
       ],
       "matchPackageNames": [
         "core-js-bundle"
