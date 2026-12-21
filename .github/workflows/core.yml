@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   scope:
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/change-scope.yml@e85d150a3c4fea8c1767a56246eacae02ef53baf                                                 # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/change-scope.yml@9b25982f1a5ce8f9e99efa08d28ac5f276a47036                                                 # main
     with:
       runner: ${{ vars.CI_RUNNER_MODE == 'k3s' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 'ottplay-k3s-linux-x64' || 'ubuntu-latest' }}
       force-full: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
@@ -214,7 +214,7 @@ jobs:
     needs: [scope, portable]
     # PRs and merge queues use the identical required Quality gate route once.
     if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' && (needs.scope.outputs.run != 'false' || needs.scope.outputs.reason != 'documentation-only') && needs.scope.outputs.platform != 'false' }}
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@e85d150a3c4fea8c1767a56246eacae02ef53baf                                                 # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@9b25982f1a5ce8f9e99efa08d28ac5f276a47036                                                 # main
     with:
       node-version: '22'
       run-node-ci: false
@@ -298,9 +298,9 @@ jobs:
           - repository: open-ott-play/ottplay-core
             destination: ottplay-foss2/vendor
             files: '["ottplay-core.js","ottplay-core.manifest.json","ottplay-core.LICENSE.txt"]'
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/vendor-update.yml@e85d150a3c4fea8c1767a56246eacae02ef53baf                                                 # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/vendor-update.yml@9b25982f1a5ce8f9e99efa08d28ac5f276a47036                                                 # main
     with:
-      toolkit-revision: 'e85d150a3c4fea8c1767a56246eacae02ef53baf'
+      toolkit-revision: '9b25982f1a5ce8f9e99efa08d28ac5f276a47036'
       source-workflow: .github/workflows/core.yml
       source-tree: shared-core
       artifact-id: ${{ needs.portable.outputs.artifact-id }}
