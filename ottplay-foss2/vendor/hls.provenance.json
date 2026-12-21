@@ -1,11 +1,11 @@
 {
   "package": "hls.js",
-  "version": "1.7.4",
-  "source": "https://github.com/video-dev/hls.js/tree/v1.7.4",
-  "registry": "https://registry.npmjs.org/hls.js/-/hls.js-1.7.4.tgz",
+  "version": "1.7.5",
+  "source": "https://github.com/video-dev/hls.js/tree/v1.7.5",
+  "registry": "https://registry.npmjs.org/hls.js/-/hls.js-1.7.5.tgz",
   "file": "dist/hls.min.js",
-  "bytes": 623915,
-  "sha256": "cfc70cc9e9fc63d071919e087670abc760c8fd1bc889b88588026e4d22193bbe",
+  "bytes": 624760,
+  "sha256": "99a4302fc2142d36c221ab34a88a0804efe1f4670b4420da8e2a712f4f77d85a",
   "license": "Apache-2.0",
   "licenseFile": "hls.LICENSE.txt",
   "syntax": "Acorn ecmaVersion 5 passes",
@@ -13,9 +13,9 @@
   "worker": {
     "file": "dist/hls.worker.js",
     "localFile": "hls.worker.js",
-    "bytes": 118366,
-    "sha256": "8553e459962fdbb5813fc2d2cb45d171c7f9e91cfb82a3e44789e438e61aa743",
-    "origin": "Unmodified worker from the same official hls.js 1.7.4 npm distribution; matching main bundle verified byte-for-byte."
+    "bytes": 118508,
+    "sha256": "189e7975252973e1c1ca9f108b33575a0b490227119b136e06e4a2af4a86876c",
+    "origin": "Unmodified worker from the same official hls.js 1.7.5 npm distribution; matching main bundle verified byte-for-byte."
   },
-  "registryIntegrity": "sha512-3GlxGdPvT2YHvQYOt+yOzT/DEior/qJVNIylHA77kgeoBTdQQqi70GwefNEUmHQeNGyjC8U62+bruqW/Tpm+tg=="
+  "registryIntegrity": "sha512-QeE7+eC4fQ5LoeUbfg86tf6M5Nr9LMPMtRCRN42SsKM7AAKGjNULFFlWfKlNZDtBbFBmwQ8VM/pKIcx7TvNE5g=="
 }
