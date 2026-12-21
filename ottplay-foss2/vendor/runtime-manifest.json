@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "builderSha256": "d506c7c35964ac9e8a4a138a7d01bd28bf9f70194a7b7a7c44e1c3e2514961a5",
-  "lockfileSha256": "9dc820edbcbe367d2864999854ae0e37628d903a2f64c6412bde6b0dea945a03",
+  "lockfileSha256": "cac1e48f2e2d43330e8d8faf04eb8a8afb1577f5df3b7a51288beebc93fc8d13",
   "packages": {
     "core-js-bundle": {
       "version": "3.51.0",
@@ -9,14 +9,14 @@
       "resolved": "https://registry.npmjs.org/core-js-bundle/-/core-js-bundle-3.51.0.tgz"
     },
     "hls.js": {
-      "version": "1.7.4",
-      "integrity": "sha512-3GlxGdPvT2YHvQYOt+yOzT/DEior/qJVNIylHA77kgeoBTdQQqi70GwefNEUmHQeNGyjC8U62+bruqW/Tpm+tg==",
-      "resolved": "https://registry.npmjs.org/hls.js/-/hls.js-1.7.4.tgz"
+      "version": "1.7.5",
+      "integrity": "sha512-QeE7+eC4fQ5LoeUbfg86tf6M5Nr9LMPMtRCRN42SsKM7AAKGjNULFFlWfKlNZDtBbFBmwQ8VM/pKIcx7TvNE5g==",
+      "resolved": "https://registry.npmjs.org/hls.js/-/hls.js-1.7.5.tgz"
     },
     "shaka-player": {
-      "version": "5.3.7",
-      "integrity": "sha512-qqaCELOvpNv0eV9WFBiMhUIy3lHfUbmvSBxf/ke4PuwGRSak5AviinRYkGKrTf1OtArl4Cou+uczrngg+JJ/6g==",
-      "resolved": "https://registry.npmjs.org/shaka-player/-/shaka-player-5.3.7.tgz"
+      "version": "5.3.9",
+      "integrity": "sha512-QPewSXHQ/S2iFgrD0CtauQ+BD4pJkl1TWd60/B1/Agexthx5BaPbd8e/6m84f0RWk4Y4BA28x2yB82NSZn03FA==",
+      "resolved": "https://registry.npmjs.org/shaka-player/-/shaka-player-5.3.9.tgz"
     },
     "mpegts.js": {
       "version": "1.8.2",
@@ -41,17 +41,17 @@
   },
   "provenance": {
     "vendor/core-js.provenance.json": "e11dea8537e74e9532f608bf5fe8e54535b2b4f252dd2faa3d57d6de559cbecb",
-    "vendor/hls.provenance.json": "4dad94845e19aea6e0ab9ea87b3842155d0e8ffdfbc877e1c071f639cce07264",
-    "vendor/shaka.provenance.json": "011d6d0dd9fc1fb46122b09d8faba6fe6dcaa958440ac9bdaa3338e225394d28",
+    "vendor/hls.provenance.json": "921f792cac009c47ddf1b787f42a6d254ef33c4beb18977ad71d92b79b292028",
+    "vendor/shaka.provenance.json": "f6c4f043c98d876f11056c001924f5d678caa0a509cfadf3c48c76bfa48d080b",
     "vendor/mpegts.provenance.json": "1b88dae3d23c7b6a527d7e41b548c5dc4864489556ecb18942547d28d23ef16f"
   },
   "assets": {
     "vendor/core-js.min.js": "4375576f4f1d3c9c5982a3abc565af14cb39dcb2e413ebef312a31fb94e946ec",
     "vendor/core-js.LICENSE.txt": "b87653fff2d44426ab5cd4723cee3b1364dc8d35a0acdf098c54689543123bf8",
-    "vendor/hls.min.js": "cfc70cc9e9fc63d071919e087670abc760c8fd1bc889b88588026e4d22193bbe",
-    "vendor/hls.worker.js": "8553e459962fdbb5813fc2d2cb45d171c7f9e91cfb82a3e44789e438e61aa743",
+    "vendor/hls.min.js": "99a4302fc2142d36c221ab34a88a0804efe1f4670b4420da8e2a712f4f77d85a",
+    "vendor/hls.worker.js": "189e7975252973e1c1ca9f108b33575a0b490227119b136e06e4a2af4a86876c",
     "vendor/hls.LICENSE.txt": "ca8773cf798c7ed997d4dd7c8e23c348699f8d5b7462636694cc14de6cda12db",
-    "vendor/shaka.min.js": "c32ed678dafc01e7b548951d6477a999c6ca6399c2dc547aeafe8b5336b6b7c0",
+    "vendor/shaka.min.js": "f6c5832d541f4f0d28124ef29241988641e42a863ff82b728d97e17c358c626b",
     "vendor/shaka.LICENSE.txt": "20ce2eba547fd0a8c4023511c003eabe510982a335cccd4e270f1f55ffbd2250",
     "vendor/mpegts.min.js": "bda31748736a69cb610c2edf4623e633f1f4f47b5bda83668c8d287e51b0c3a8",
     "vendor/mpegts.js.LICENSE.txt": "dc4d5273f129801a2575dcb2649d5ad2ca06be1334c9be2a8f7929118e0e8668",

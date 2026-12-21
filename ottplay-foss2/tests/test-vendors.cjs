@@ -16,10 +16,11 @@ function temporary(t) {
 test("locked vendor generation reproduces all committed JS and license bytes", t => {
     const directory = temporary(t), first = buildVendors(directory);
     const bytes = fs.readFileSync(path.join(directory, "vendor/runtime-manifest.json"));
-    assert.equal(first.packages["hls.js"].version, "1.7.4");
-    assert.equal(first.packages["core-js-bundle"].version, "3.51.0");
-    assert.equal(first.packages["shaka-player"].version, "5.3.7");
-    assert.equal(first.packages["mpegts.js"].version, "1.8.2");
+    const reviewed = name => JSON.parse(fs.readFileSync(path.join(root, "vendor/" + name + ".provenance.json")));
+    for (const name of ["core-js", "hls", "shaka", "mpegts"]) {
+        const record = reviewed(name);
+        assert.equal(first.packages[record.package].version, record.version, record.package);
+    }
     for (const name of Object.keys(first.assets)) assert.deepEqual(fs.readFileSync(path.join(directory, name)), fs.readFileSync(path.join(root, name)), name);
     assert.deepEqual(checkVendors(directory), first);
     buildVendors(directory);
