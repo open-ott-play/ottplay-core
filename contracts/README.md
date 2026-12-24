@@ -1,4 +1,67 @@
-# OttPlay service wire contracts v1
+# OttPlay contracts
+
+This directory holds two canonical contract families: the service wire schema
+(`ottplay-wire-v1.json`, documented below) and the app-level JSON wire
+contracts in `app/`.
+
+## App JSON wire contracts (`app/`)
+
+`app/*.json` are the canonical sources for app-level JSON contracts that were
+previously hand-copied between `ottplay-foss`, `ottplay-control-server` and
+`ottplay-lg`. Unlike the wire schema there is no code generation: each
+consumer receives byte-identical copies at its existing contract paths, plus
+the canonical sources under `contracts/app/`, the generator and a receipt.
+
+Canonical formatting is `json.dumps(..., indent=2, ensure_ascii=False)` with a
+trailing newline. Every included contract was verified semantically identical
+(`json.loads` equality) across all consumer copies before centralization, so no
+semantic reconciliation was required; only whitespace/array-wrapping differed.
+
+Included contracts and their consumer outputs (managed by the `DISTRIBUTION`
+table in `scripts/generate-app-contracts.py`):
+
+- `favorites-v1.json` → foss `contracts/`, control-server `contracts/`
+- `local-media-v1.json`, `local-media-session-v1.json`, `plex-queue-v1.json` →
+  foss `contracts/`, control-server `contracts/`, lg
+  `rust-modules/src/app/fixtures/`
+- `plex-library-v1.json`, `plex-queue-state-v2.json` → control-server
+  `contracts/`, lg `rust-modules/src/app/fixtures/`
+- `multiview-v1.json`, `native-provider-settings-v1.json` → control-server
+  `contracts/`, lg `contracts/`
+- `ottplay-embed-v1.json` → foss `contracts/` (single consumer today; kept
+  canonical because it is an app-level wire contract, not server-internal)
+
+Excluded on purpose:
+
+- All other `ottplay-control-server/contracts/*.json` files are server-internal
+  specs consumed only by that repository (device registry/transport, torrent
+  indexers, perf/runtime debug captures, favorites provisioning/transfer,
+  global-favorites fixtures, etc.). They have no second consumer to
+  deduplicate and stay maintained in place.
+- `ottplay-lg/contracts/classic-screen-menu-v1.json` and
+  `multiview-private-v1.json`, and the lg-only fixtures
+  `plex-request-cases.json`, `native-epg-setting-v1.json` and
+  `ott-settings-appearance.json`, are consumed only by ottplay-lg.
+- `ottplay-foss` has no other contract files; `ottplay-wire-v1.json` remains
+  governed by the wire pipeline below.
+
+Run `python3 scripts/workspace-app-contracts.py` from this source checkout to
+distribute, and append `--check` to verify all consumers without writing. It
+uses `scripts/consumer_paths.py` sibling resolution (or the absolute
+`OTTPLAY_CONSUMER_ROOT` override) and `--target foss|control|lg` to limit
+scope. It requires existing checkouts with the configured origin, but permits
+development branches and local changes, and refuses symlinked output paths.
+`ottplay-lg` was added to `checkouts.json` for this purpose.
+
+Each consumer contains `contracts/app/<name>.json` canonical copies,
+`scripts/generate-app-contracts.py` and `contracts/app-source.json`. The
+receipt binds the SHA-256 of every distributed contract plus the generator
+bytes. `python3 scripts/generate-app-contracts.py --check` in any consumer
+works offline with Python 3 only: it verifies the receipt against the
+distributed canonical bytes, then compares every generated consumer copy.
+Consumer-specific contract files (the excluded set above) are never touched.
+
+## Service wire contracts v1
 
 `ottplay-wire-v1.json` is the maintained service contract source. The deterministic
 `../scripts/generate-wire-contracts.py` emits Go and ES5-compatible TypeScript

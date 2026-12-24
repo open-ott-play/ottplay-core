@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "protocol": "postMessage",
+  "direction": "parent-to-iframe",
+  "max_message_bytes": 8192,
+  "max_id_chars": 64,
+  "max_outstanding": 32,
+  "request_timeout_ms": 5000,
+  "ancestors_max": 8,
+  "instance_pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+  "namespace_format": "ottplay:embed:<instance>:",
+  "bootstrap_global": "OTTEmbedInstance",
+  "bootstrap": {
+    "v": 1,
+    "protocol": 1,
+    "instance": "kitchen",
+    "ancestors": [
+      "https://ha.example:8123"
+    ],
+    "delegatedFullscreen": true,
+    "mutedStart": true
+  },
+  "origin_rule": "exact ASCII origin equality against OTTEmbedInstance.ancestors; '*' and 'null' are rejected by the server before the route is mounted",
+  "envelope": {
+    "request": {
+      "channel": "ottplay-embed",
+      "v": 1,
+      "id": "req-1",
+      "op": "status",
+      "params": {}
+    },
+    "success": {
+      "channel": "ottplay-embed",
+      "v": 1,
+      "id": "req-1",
+      "ok": true,
+      "result": {}
+    },
+    "failure": {
+      "channel": "ottplay-embed",
+      "v": 1,
+      "id": "req-1",
+      "ok": false,
+      "error": "unsupported",
+      "message": "Channels are still loading"
+    }
+  },
+  "operations": [
+    "status",
+    "providers",
+    "provider",
+    "channels",
+    "categories",
+    "playChannel",
+    "key",
+    "setVolume",
+    "configure",
+    "fullscreen"
+  ],
+  "parameters": {
+    "status": {
+      "accepts": "{}"
+    },
+    "providers": {
+      "accepts": "{}"
+    },
+    "provider": {
+      "required": "query: string"
+    },
+    "channels": {
+      "optional": "search: string"
+    },
+    "categories": {
+      "required": "runtime: string matching ^[a-z0-9-]{1,64}$ (the `runtime` from the player's own `status`)",
+      "optional": "catalog: string matching ^[A-Za-z0-9_.:-]{1,128}$",
+      "ignored": "offset and limit are fixed to the first page of 200 so the reply stays bounded",
+      "reply": "carries the receipt the parent needs for a later `select`"
+    },
+    "playChannel": {
+      "required": "query: string, a channel number or name"
+    },
+    "key": {
+      "required": "key: one of the named remote keys the control server accepts",
+      "deferred": "the key press runs after the reply is posted, so the parent learns the outcome before the UI it triggered changes"
+    },
+    "setVolume": {
+      "required": "level: finite number in 0..=100",
+      "effect": "also lifts the muted start the frame needed for autoplay"
+    },
+    "configure": {
+      "required": "url: absolute http(s) URL; token: string",
+      "note": "sent once, after `ready`; never carried in the page URL"
+    },
+    "fullscreen": {
+      "optional": "exit: true to leave fullscreen"
+    }
+  },
+  "events": [
+    "ready",
+    "status",
+    "playback"
+  ],
+  "errors": [
+    "invalid_request",
+    "unsupported",
+    "forbidden_origin",
+    "unknown_channel",
+    "not_ready",
+    "busy",
+    "timeout",
+    "storage_unavailable"
+  ],
+  "notes": [
+    "No credentials travel in the URL. A parent pushes the control server URL and token once via `configure`, after the iframe has announced `ready`; the page stores them in its instance namespace.",
+    "`error` is a stable code from `errors`; `message` is an optional, bounded human-readable reason supplied by the player. A parent may show the message but must branch on the code, because the message is localized and may change.",
+    "`configure` fails closed. A URL that is not absolute HTTP(S) returns `invalid_request`. A page whose bootstrap did not install the private apply hook returns `unsupported` rather than reporting a connection that was never applied. A hook that throws while persisting returns `storage_unavailable`.",
+    "A message from any origin other than the exact allowlisted ancestor is dropped with no reply, so a foreign frame cannot distinguish refusal from a missing instance. `forbidden_origin`, `unknown_channel` and `not_ready` are part of the shared error vocabulary; this bridge never emits them because those conditions are handled by silence, by dispatch, or by the parent's own readiness gate.",
+    "`clear` is intentionally absent: storage.clear() wipes the whole origin and would erase every other instance on the same port.",
+    "Each instance derives its own device identity from its namespace, so the control server sees one device per panel."
+  ]
+}

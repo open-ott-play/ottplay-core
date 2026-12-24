@@ -26,6 +26,12 @@ spec = importlib.util.spec_from_file_location(
 wire = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wire)
 
+app_spec = importlib.util.spec_from_file_location(
+    "workspace_app_contracts", SCRIPTS / "workspace-app-contracts.py"
+)
+app_contracts = importlib.util.module_from_spec(app_spec)
+app_spec.loader.exec_module(app_contracts)
+
 
 def git(directory, *args):
     return subprocess.check_output(
@@ -396,6 +402,116 @@ class WireTests(Fixture):
             self.distribute(selected="main")
         self.assertEqual(list(outside.iterdir()), [])
         self.assertFalse((target / "contracts").exists())
+
+
+class AppContractTests(Fixture):
+    def setUp(self):
+        super().setUp()
+        for relative in (
+            "scripts/generate-app-contracts.py",
+            "contracts/app",
+        ):
+            source = SCRIPTS.parent / relative
+            dest = self.source / relative
+            if source.is_dir():
+                shutil.copytree(source, dest)
+            else:
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, dest)
+
+    def distribute(self, **kwargs):
+        with contextlib.redirect_stdout(io.StringIO()):
+            app_contracts.distribute(source_root=self.source, environ={}, **kwargs)
+
+    def test_default_distribution_is_deterministic_and_self_checking(self):
+        for name in app_contracts.TARGETS.values():
+            self.checkout(name)
+        canonical = (self.source / "scripts/generate-app-contracts.py").read_bytes()
+        self.distribute()
+        first = {
+            path.relative_to(self.root): path.read_bytes()
+            for path in self.root.rglob("*")
+            if path.is_file() and ".git" not in path.parts
+        }
+        self.distribute()
+        second = {
+            path.relative_to(self.root): path.read_bytes()
+            for path in self.root.rglob("*")
+            if path.is_file() and ".git" not in path.parts
+        }
+        self.assertEqual(first, second)
+        self.distribute(check=True)
+        for target, name in app_contracts.TARGETS.items():
+            base = self.root / name
+            self.assertEqual(
+                (base / "scripts/generate-app-contracts.py").read_bytes(), canonical
+            )
+            receipt = json.loads((base / "contracts/app-source.json").read_text())
+            self.assertEqual(receipt["target"], target)
+            self.assertEqual(
+                receipt["generatorSha256"], hashlib.sha256(canonical).hexdigest()
+            )
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(base / "scripts/generate-app-contracts.py"),
+                    "--check",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertFalse((self.source / name).exists())
+
+    def test_explicit_root_and_selected_target_do_not_touch_siblings(self):
+        default = self.checkout()
+        isolated = self.root / "isolated"
+        target = self.checkout(base=isolated)
+        with contextlib.redirect_stdout(io.StringIO()):
+            app_contracts.distribute(
+                selected="foss",
+                source_root=self.source,
+                environ={"OTTPLAY_CONSUMER_ROOT": str(isolated)},
+            )
+        self.assertTrue((target / "contracts/favorites-v1.json").is_file())
+        self.assertFalse((default / "contracts/app").exists())
+
+    def test_check_detects_drift_without_repair(self):
+        target = self.checkout()
+        self.distribute(selected="foss")
+        file = target / "contracts/favorites-v1.json"
+        file.write_text("changed\n")
+        with self.assertRaisesRegex(ValueError, "Generated app contracts differ"):
+            self.distribute(check=True, selected="foss")
+        self.assertEqual(file.read_text(), "changed\n")
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(target / "scripts/generate-app-contracts.py"),
+                "--check",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_missing_wrong_repo_and_symlink_output_fail_before_write(self):
+        with self.assertRaisesRegex(ValueError, "existing repository"):
+            self.distribute(selected="foss")
+        target = self.checkout()
+        git(target, "remote", "set-url", "origin", "https://example.invalid/wrong.git")
+        with self.assertRaisesRegex(ValueError, "origin differs"):
+            self.distribute(selected="foss")
+        self.assertFalse((target / "contracts/app").exists())
+        git(target, "remote", "set-url", "origin", self.pins["ottplay-foss"]["url"])
+        outside = self.root / "outside"
+        outside.mkdir()
+        (target / "contracts").symlink_to(outside, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            self.distribute(selected="foss")
+        self.assertEqual(list(outside.iterdir()), [])
 
 
 if __name__ == "__main__":
