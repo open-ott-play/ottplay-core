@@ -189,7 +189,7 @@ object LocalSources {
         if (!drive && path.contains('\\')) return null
         val relative = if (drive) path.substring(2).trimStart { it == '/' || it == '\\' }
             else path.substring(1)
-        val segments = if (drive) relative.split(Regex("[\\\\/]")) else relative.split('/')
+        val segments = if (drive) relative.split('/', '\\') else relative.split('/')
         if (segments.any { it.isEmpty() || it == "." || it == ".." }) return null
         return segments.last().takeIf(::validRelativePath)
     }
