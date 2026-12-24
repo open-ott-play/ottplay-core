@@ -294,6 +294,7 @@ class SettingsPatchTest {
         assertFalse(WireChecks.settingContext(ctx, "context:other"))
         assertNull(SettingsPatch.context("bad token!", "m3u", 7))
         assertNull(SettingsPatch.context(contextToken, "Bad Provider", 7))
+        assertNotNull(SettingsPatch.context(contextToken, "1ott", 7))
         assertNull(SettingsPatch.context(contextToken, "m3u", 0))
         assertNull(SettingsPatch.context(contextToken, "m3u", 16))
         val empty = SettingsPatch.context(contextToken, null, null)!!

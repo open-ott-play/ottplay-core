@@ -69,6 +69,15 @@ class LocalMediaTest {
             selectLocalSource(request, LocalSourceSnapshot(null, listOf(file))).second)
         val video = source(kind = LocalSourceKind.FILE, path = "/media/movie.mkv")
         assertNull(selectLocalSource(request, LocalSourceSnapshot(null, listOf(video))).second)
+        // Drive-letter canonical paths work for FILE sources; backslash form is not canonical.
+        val winVideo = source(kind = LocalSourceKind.FILE, path = "C:/media/movie.mkv")
+        assertNull(selectLocalSource(request, LocalSourceSnapshot(null, listOf(winVideo))).second)
+        val winText = source(kind = LocalSourceKind.FILE, path = "C:/media/movie.txt")
+        assertEquals(LocalMediaError.UNSUPPORTED,
+            selectLocalSource(request, LocalSourceSnapshot(null, listOf(winText))).second)
+        val winSlash = source(kind = LocalSourceKind.FILE, path = "C:\\media\\movie.mkv")
+        assertEquals(LocalMediaError.NATIVE_ERROR,
+            selectLocalSource(request, LocalSourceSnapshot(null, listOf(winSlash))).second)
         // Absolute selector drives the host lookup path.
         val abs = LocalMedia.parse(obj("op" to t("play"), "runtime" to t(runtime), "source" to t("/media/movies")))!!
         assertEquals(LocalSourceSelection.LookupPath, selectLocalSource(abs, LocalSourceSnapshot("/other", listOf(bound))).first)

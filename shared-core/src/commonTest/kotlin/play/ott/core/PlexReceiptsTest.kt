@@ -238,6 +238,21 @@ class PlexReceiptsTest {
         assertEquals(PlexResult.InvalidResult, PlexLibraries.prepare(other, library, records, false, null))
     }
 
+    @Test fun libraryListValue() {
+        val rows = listOf(
+            PlexLibrary("16", "Action Films", PlexLibraryKind.MOVIE),
+            PlexLibrary("17", "Action Serials", PlexLibraryKind.SHOW),
+            PlexLibrary("18", "Other", PlexLibraryKind.OTHER),
+        )
+        // Valid input produces a ready list receipt with movie/show rows only.
+        assertNotNull(PlexLibraries.listValue(runtime, rows))
+        assertNotNull(PlexLibraries.listValue(runtime, emptyList()))
+        // Invalid metadata fails the whole list instead of emitting partial rows.
+        assertNull(PlexLibraries.listValue(runtime, listOf(PlexLibrary("", "Action", PlexLibraryKind.MOVIE))))
+        assertNull(PlexLibraries.listValue(runtime, listOf(rows[0], rows[0])))
+        assertNull(PlexLibraries.listValue("Bad Runtime", rows))
+    }
+
     @Test fun libraryReceipts() {
         val libraryRow = obj("id" to t("16"), "title" to t("Action"), "type" to t("movie"))
         val list = obj("version" to n(1), "runtime" to t(runtime), "op" to t("list"), "state" to t("ready"),

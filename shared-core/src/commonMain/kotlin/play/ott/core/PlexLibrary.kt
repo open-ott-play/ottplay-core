@@ -71,7 +71,7 @@ object PlexLibraries {
     }
 
     private fun summary(row: PlexLibrary): ProviderValue? {
-        validate(listOf(row)) ?: return null
+        if (validate(listOf(row)) != null) return null
         val kind = when (row.kind) {
             PlexLibraryKind.MOVIE -> "movie"
             PlexLibraryKind.SHOW -> "show"
@@ -85,7 +85,7 @@ object PlexLibraries {
     /** movie/show rows only, bounded to the 1 MiB list receipt. */
     fun listValue(runtime: String, rows: List<PlexLibrary>): ProviderValue? {
         if (!PlexWireText.plexRuntimeValid(runtime)) return null
-        validate(rows) ?: return null
+        if (validate(rows) != null) return null
         val libraries = rows.filter { it.kind != PlexLibraryKind.OTHER }.mapNotNull(::summary)
         if (libraries.size != rows.count { it.kind != PlexLibraryKind.OTHER }) return null
         val value = ProviderValue.obj(linkedMapOf(

@@ -65,7 +65,8 @@ internal object WireChecks {
 
     /** `^[a-z0-9][a-z0-9_./-]{0,31}$` without `..`, `//` or a trailing slash. */
     fun providerValid(value: String): Boolean =
-        value.isNotEmpty() && value.length <= 32 && value[0] in 'a'..'z' &&
+        value.isNotEmpty() && value.length <= 32 &&
+            (value[0] in 'a'..'z' || value[0] in '0'..'9') &&
             value.all { it in 'a'..'z' || it in '0'..'9' || it == '_' || it == '.' || it == '/' || it == '-' } &&
             !value.contains("..") && !value.contains("//") && !value.endsWith("/")
 

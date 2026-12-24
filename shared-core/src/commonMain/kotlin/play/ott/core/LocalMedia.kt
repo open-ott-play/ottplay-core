@@ -176,15 +176,19 @@ object LocalSources {
         val bytes = value.encodeToByteArray()
         return value.startsWith('/') ||
             (bytes.size >= 3 && (bytes[0] in 'A'.code..'Z'.code || bytes[0] in 'a'.code..'z'.code) &&
-                bytes[1] == ':'.code.toByte() && (bytes[2] == '/'.code.toByte() || bytes[2] == '\\'.code.toByte()))
+                bytes[1] == ':'.code.toByte() && bytes[2] == '/'.code.toByte())
     }
 
     /** Lexical descriptor identity only; never a directory grant or availability proof. */
     fun singleFileName(source: LocalBoundSource): String? {
         if (source.kind != LocalSourceKind.FILE) return null
         val path = source.canonicalPath ?: return null
-        if (!path.startsWith('/')) return null
-        val relative = path.substring(1)
+        val relative = when {
+            path.startsWith('/') -> path.substring(1)
+            path.length > 2 && path[2] == '/' && path[1] == ':' &&
+                (path[0] in 'A'..'Z' || path[0] in 'a'..'z') -> path.substring(3)
+            else -> return null
+        }
         if (!PlexWireText.localValid(path, 4096, true) || path.contains('\\') ||
             relative.split('/').any { it.isEmpty() || it == "." || it == ".." }) return null
         val name = relative.substringAfterLast('/')
