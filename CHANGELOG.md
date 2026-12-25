@@ -9,11 +9,30 @@
 
 ### Upgrade
 
-TODO(release-owner)
+The shared-core additions are additive: the new Plex queue, library and folder
+request parsing, local-media capabilities, and player-settings patch domains
+ship with JVM and JS tests, and existing APIs and serialized formats remain
+compatible. The canonical app JSON contracts under `contracts/app/` are now the
+source of truth; consumers (`ottplay-foss`, `ottplay-control-server` and
+`ottplay-lg`) must adopt the generated copies and `contracts/app-source.json`
+receipt, and qualify the candidate JS/JAR with each consumer before merging the
+linked migration. The browser compatibility matrix now runs macOS targets on
+`macos-15-intel`; this changes CI runner selection only, not the shipped API.
+Keep the previous immutable package for rollback; this release does not deploy
+FOSS2 or establish physical-device acceptance.
 
 ### Security
 
-TODO(release-owner)
+Browser vendor dependencies were refreshed (hls.js 1.7.5, shaka-player 5.3.9)
+with pinned registry integrity, provenance manifests and distribution hashes;
+the shared-core `core-js-bundle` dev dependency moved to 3.52.0. Retain the
+existing integrity checks and trust policy. The canonical app contracts are
+distributed with a SHA-256 receipt binding each consumer's copies to the
+canonical source and generator; verify the receipt before adopting them.
+Release publication retains fail-closed validation and provenance checks, and
+existing parental-metadata validation and downgrade protections remain enabled.
+Package and unit checks do not establish live device, account or hardware
+acceptance.
 
 ## [0.1.6] - 2026-12-20
 
