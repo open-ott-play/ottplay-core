@@ -11,6 +11,10 @@
     "url": "https://github.com/open-ott-play/ottplay-control-server.git",
     "revision": "ce3ae9593f05ba157ec1e37aa46859f6dd6af4ae"
   },
+  "ottplay-lg": {
+    "url": "https://github.com/open-ott-play/ottplay-lg.git",
+    "revision": "08a4307bb6519ac4336454095ffc2be548725696"
+  },
   "ottplay-swop": {
     "url": "https://github.com/open-ott-play/ottplay-swop.git",
     "revision": "5caa0853fded09ddd7293bb6d48c9b60ebaeac86"
