@@ -1,6 +1,20 @@
 # Changelog
 
-## [0.1.7] - Unreleased
+## [0.1.8] - Unreleased
+
+### Changed
+
+- ci: render the toolkit pin at ff76c053 (#273)
+
+### Upgrade
+
+TODO(release-owner)
+
+### Security
+
+TODO(release-owner)
+
+## [0.1.7] - 2026-12-25
 
 ### Changed
 
