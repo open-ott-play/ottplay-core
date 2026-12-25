@@ -183,6 +183,8 @@ class CoreRequiredContextTests(unittest.TestCase):
                         "result": "success",
                         "outputs": {"run": "false", "reason": "documentation-only"},
                     },
+                    "agent-config": {"result": "success"},
+                    "attribution": {"result": "success"},
                     "check-1": {"result": "skipped"},
                     "release-contracts": {"result": "skipped"},
                 }
