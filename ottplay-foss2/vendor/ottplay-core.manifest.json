@@ -3,7 +3,7 @@
   "name": "ottplay-shared-core",
   "version": "0.0.0-state",
   "source": {
-    "sha256": "08f1a755668ad66a776574c4eb08df3ddf1d9760f6c206c2914368ce6d4c746f",
+    "sha256": "bec40f523618c4c47156a40ccb909d35a35c67d2db199d23a77e4ce5c2187a67",
     "files": {
       "LICENSE": "ec6a17ce723ea8b4c6b08f277ab84750440a8c3e5401aaa9f4e4e9d5fd0fd72c",
       "build.gradle.kts": "1dae164fe2ef5b07c825ca0e2c5d09a8052bd081ab5ef216862f38a7c56dd504",
@@ -19,6 +19,7 @@
       "scripts/distribute.cjs": "be62c1843bf1dcac3202a9959b625838649e8b2b307fd25a7685914cc29081e1",
       "scripts/minify-js.cjs": "9be597ae8bfb8f7d29872835b545e78c97239d0422d35bed0d97110ad8d35525",
       "settings.gradle.kts": "de8cc9d9be33ed5e41247734b1cbac66deb0d372f550e2e263033ecb7e18ce05",
+      "src/commonMain/kotlin/play/ott/core/AggregateCatalog.kt": "b893b29b5b6bbe5446570a15d1dac36c26fe8fde79c3f4741931abae24f8699b",
       "src/commonMain/kotlin/play/ott/core/Archive.kt": "6c588d4c4696f98e34f40e3253c98d072db2b656d4184e47ffd6c06b6c667522",
       "src/commonMain/kotlin/play/ott/core/BrowserDurableState.kt": "7af392128aae1c12f4197cd69abe922625dcf5f1248d2e820f0d2343034512d1",
       "src/commonMain/kotlin/play/ott/core/BrowserGuideRefresh.kt": "05e70ea54219d1dfd0939a6f0b32766220644099ce6aea09c39f58c2cb6e1d25",
@@ -77,6 +78,7 @@
       "src/commonMain/kotlin/play/ott/core/PlexPlaybackPolicy.kt": "dff603787909a72b159736ece76f6ed51acf9d9a8ea611229bf0052be81311c1",
       "src/commonMain/kotlin/play/ott/core/PlexQueue.kt": "d3ee1bf4d47765dc17022218e1d45377ff1028f67dda7aa9ea070153583e2535",
       "src/commonMain/kotlin/play/ott/core/PlexReceipts.kt": "c69a57b08fefa3c656d612f9810be06bfc866fead4cfc427dfc55f620f736eea",
+      "src/commonMain/kotlin/play/ott/core/ProviderFolders.kt": "ca65cd22e6960c01e7c01d8d165ac2f1713e2f43727ca66c649d3031086927da",
       "src/commonMain/kotlin/play/ott/core/ProviderPlaylist.kt": "1d4acdd0b575efb6116cd21f71fc09dd0ee359c680aa02d219f5de393eeee54d",
       "src/commonMain/kotlin/play/ott/core/ProviderValue.kt": "7c1d512c2822bfeafbf4c9ac2b2b99ae97a9253b705cd14c5807fb934fb6051a",
       "src/commonMain/kotlin/play/ott/core/SettingsPatch.kt": "d849ceef265000a0388f79c1e750be4ca1d08f8fd3ace8a1572fcedb65aeed16",
@@ -91,6 +93,7 @@
       "src/commonMain/kotlin/play/ott/core/XmltvRecords.kt": "e71a7ac39a2b32426ba9d73f4bec2d29d9d6b011d973590b9ad5fd9ee48296da",
       "src/commonMain/kotlin/play/ott/core/XtreamCatalog.kt": "c1fbfacd51ea71a10cca603536f2b60c5d14ce0a3e1a0bfa91644c8b2f5836de",
       "src/commonMain/kotlin/play/ott/core/XtreamSession.kt": "9d92d2cfd49ab89ff49084dba6787829fd914587f15c1414af96faba9cda2f9b",
+      "src/commonTest/kotlin/play/ott/core/AggregateCatalogTest.kt": "57767e3ceb2b2cbe6f88cf6fbfc6b30db03f1b4223f80f1098f2de9d23b860f5",
       "src/commonTest/kotlin/play/ott/core/ArchiveTest.kt": "a648fbf79e296172f50bd11387e92bcb0f9549ddbd961a927e8610e9e55b7951",
       "src/commonTest/kotlin/play/ott/core/BrowserGuideRefreshTest.kt": "b87b83381b03607412b267333e3986d048fe8bc1d246fa4d1be2897bd24021ff",
       "src/commonTest/kotlin/play/ott/core/ChannelCatalogTest.kt": "c547505ed6ab2f71e35b4b8a18f3b71b74a1a7ba5b0588ab1e7da02cdfce97ce",
@@ -141,6 +144,7 @@
       "src/commonTest/kotlin/play/ott/core/XmltvRecordsTest.kt": "c89a0b1c2036a82b740f8b40785c27aeab70c1f35e577acef52df4cd76824f00",
       "src/commonTest/kotlin/play/ott/core/XmltvWebRecordsTest.kt": "3f1043cccf43af541c87e5588794d1a3eac5192e7632b173fd68436d1ba75178",
       "src/commonTest/kotlin/play/ott/core/XtreamTest.kt": "d5c7c77c86d07ab472fcfbaae243d802bcbaa5c4ae8ca6f5adba9d4f5a840f46",
+      "src/jsMain/kotlin/AggregateCatalogExports.kt": "3f6ce58e29e4eb47a6b1a1b2a047c82faa037501002b1224147fc5f6ce198e78",
       "src/jsMain/kotlin/BrowserDurableStateExports.kt": "7a89a1a48bbedb25aa2d1fb4fe6baf1273015a78e25e96ab440302b1ebef5665",
       "src/jsMain/kotlin/BrowserGuideRefreshExports.kt": "d22e397fe35d78be8a8872117d07b2fe4416f55e6d0fcc9983412ab236485e59",
       "src/jsMain/kotlin/ChannelCatalogExports.kt": "6acd221db35b385e2cf1d56426ddcac60d3525d0b62968265ea3510f53322350",
@@ -185,16 +189,16 @@
   },
   "artifacts": {
     "ottplay-core.js": {
-      "sha256": "d3dc3d9f848cc9985ef98b30f1c4a51cf92292e9d0f967309c64571f17286541",
-      "bytes": 570074
+      "sha256": "a2ee6be1b9b6b5283b5aafa7f61a8d2a25eb6213ab27ce73313062a75174770f",
+      "bytes": 597581
     },
     "ottplay-core.d.ts": {
-      "sha256": "547309a66ef091fd3e0f3c1f2ceeb2fbb49517c77270999576ae22ad98b90e97",
-      "bytes": 35092
+      "sha256": "0ed1ba6547ed474199eafb7bc841b4cf08e2d5fed5fa889d643ed175402716b1",
+      "bytes": 36192
     },
     "ottplay-core.jar": {
-      "sha256": "db66f3f1725ec87be2eb239b6f387c5d235db7a09f1ee0594282b82ae8e5926a",
-      "bytes": 1028000
+      "sha256": "11f3e17523e825d3fbb13c5501f537fa3efdca230977de946d7faad76a34d0e9",
+      "bytes": 1078768
     },
     "ottplay-core.LICENSE.txt": {
       "sha256": "1e72da3623b91daad1013e577c3611ad6ed314da508b757abe9a1b27a88a14cc",
