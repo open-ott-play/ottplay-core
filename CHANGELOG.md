@@ -4,15 +4,29 @@
 
 ### Changed
 
+- Add shared-core aggregate catalog model for multi-provider browsing (#281)
+- chore: update ottplay-shared-core vendor package (#269)
 - ci: render the toolkit pin at ff76c053 (#273)
 
 ### Upgrade
 
-TODO(release-owner)
+The shared-core aggregate catalog model is additive: multi-provider shelves,
+cross-provider playback binding, and aggregate pagination and search ship with
+JVM and JS tests; existing provider, playback, and serialized formats remain
+compatible. Consumers that adopt the updated vendor package must re-qualify
+the JS/JAR against their pinned manifest before merging. Keep the previous
+immutable package for rollback; this release does not deploy FOSS2 or
+establish physical-device acceptance.
 
 ### Security
 
-TODO(release-owner)
+No new external service, credential storage, or network endpoint is
+introduced; the aggregate catalog reuses the existing provider adapters and
+their trust policy. Vendor package delivery retains manifest and SHA-256
+verification, and consumers must validate the vendor manifest before adopting
+the updated JS/JAR. Existing parental-metadata validation, integrity checks,
+and downgrade protections remain enabled. Package and unit checks do not
+establish live device, account, or hardware acceptance.
 
 ## [0.1.7] - 2026-12-25
 
