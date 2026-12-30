@@ -509,6 +509,35 @@ function verify(context, profile) {
         assert.equal(records.end("channel").value.names[0], "News"); records.end("tv");
     }
 
+    const aggregate = new core.AggregateCatalog([{id:"m3u",label:"M3U"},{id:"plex",label:"Plex",kind:"plex"}]);
+    assert.equal(aggregate.beginLoad("m3u", true), true);
+    const firstPage = aggregate.append("m3u", {shelves:[{categoryId:"news",label:"News",items:[
+        {ref:{providerId:"m3u",itemId:"1",kind:"live"},title:"News HD",locator:"m3u://1"}
+    ]}],cursor:"c",hasMore:true,totalCount:2});
+    assert.equal(firstPage.accepted, 1);
+    assert.equal(firstPage.status.state, "ready");
+    assert.equal(firstPage.status.nextCursor, "c");
+    assert.equal(aggregate.beginLoad("plex", true), true);
+    aggregate.append("plex", {shelves:[{categoryId:"movies",label:"Movies",items:[
+        {ref:{providerId:"plex",itemId:"42",kind:"media"},title:"Movie",locator:"plex://42"}
+    ]}]});
+    assert.equal(aggregate.allShelf().items.length, 2);
+    assert.equal(aggregate.shelves("m3u")[0].items[0].itemId, "1");
+    const aggregateItems = aggregate.items();
+    assert.equal(aggregateItems[0].providerId, "m3u");
+    assert.equal(aggregateItems[0].alternates.length, 0);
+    const aggregateResolution = aggregate.resolve({providerId:"plex",itemId:"42",kind:"media"});
+    assert.equal(aggregateResolution.providerId, "plex");
+    assert.equal(aggregateResolution.locator, "plex://42");
+    assert.equal(aggregateResolution.playbackTarget.kind, "vod");
+    assert.equal(aggregateResolution.playbackTarget.sourceId, "plex");
+    assert.equal(aggregate.search("news")[0].itemId, "1");
+    assert.equal(aggregate.failLoad("plex", "auth-required", "login"), true);
+    assert.equal(aggregate.status("plex").state, "auth-required");
+    assert.equal(aggregate.setVisible("plex", false), true);
+    assert.equal(aggregate.activeProviders().length, 1);
+    assert.equal(aggregate.resolve({providerId:"plex",itemId:"42",kind:"media"}), null);
+
     // Differential oracle, independent of the core's Gregorian arithmetic.
     let count = 0;
     for (let year = 1; year <= 9999; year += 41) for (let month = 1; month <= 12; month++) {
