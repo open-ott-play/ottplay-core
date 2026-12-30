@@ -252,6 +252,7 @@ class AggregateCatalog(folders: List<ProviderFolder>, private val limits: Catalo
         var duplicates = 0
         var rejected = 0
         var truncated = false
+        var exhausted = false
         var stopped = false
         for (shelfPage in page.shelves) {
             if (stopped) break
@@ -266,6 +267,7 @@ class AggregateCatalog(folders: List<ProviderFolder>, private val limits: Catalo
                 }
                 if (entry.items.size >= limits.maxItemsPerProvider) {
                     truncated = true
+                    exhausted = true
                     stopped = true
                     break
                 }
@@ -275,6 +277,7 @@ class AggregateCatalog(folders: List<ProviderFolder>, private val limits: Catalo
                 }
                 if (shelf == null && entry.shelves.size >= limits.maxShelvesPerProvider) {
                     truncated = true
+                    exhausted = true
                     break
                 }
                 val key = ItemKey(item.ref.itemId, item.ref.kind)
@@ -302,7 +305,7 @@ class AggregateCatalog(folders: List<ProviderFolder>, private val limits: Catalo
         }
         val itemCount = entry.items.size
         val cursor = bound(page.cursor, limits.maxCursorLength)
-        val hasMore = page.hasMore && !truncated && cursor.isNotEmpty()
+        val hasMore = page.hasMore && !exhausted && cursor.isNotEmpty()
         val total = page.totalCount?.takeIf { it >= 0 }?.let { maxOf(it, itemCount) }
         entry.status = entry.status.copy(
             state = if (itemCount == 0) ProviderCatalogState.EMPTY else ProviderCatalogState.READY,
@@ -338,7 +341,10 @@ class AggregateCatalog(folders: List<ProviderFolder>, private val limits: Catalo
 
 
     /** Builds deduplicated aggregate entries over the active providers in priority order. */
-    private fun aggregateEntries(): List<AggregateItem> {
+    private fun aggregateEntries(
+        maximum: Int = limits.maxAllItems,
+        include: ((StoredItem) -> Boolean)? = null,
+    ): List<AggregateItem> {
         val result = mutableListOf<AggregateItem>()
         val alternates = mutableMapOf<Int, MutableList<CatalogItemRef>>()
         val primaryByTitle = mutableMapOf<String, Int>()
@@ -347,9 +353,10 @@ class AggregateCatalog(folders: List<ProviderFolder>, private val limits: Catalo
             if (!entry.active) continue
             for (shelf in entry.shelves.values) {
                 for (ref in shelf.items) {
-                    if (considered >= limits.maxAllItems) return buildEntries(result, alternates)
-                    considered++
                     val stored = entry.items[ItemKey(ref.itemId, ref.kind)] ?: continue
+                    if (include != null && !include(stored)) continue
+                    if (considered >= maximum) return buildEntries(result, alternates)
+                    considered++
                     val titleKey = ref.kind.name + "\u0000" + stored.canonicalTitle
                     val primary = primaryByTitle[titleKey]
                     if (primary != null && result[primary].ref.providerId != ref.providerId) {
@@ -404,11 +411,10 @@ class AggregateCatalog(folders: List<ProviderFolder>, private val limits: Catalo
         val needle = GuideNames.normalized(query)
         if (needle.isEmpty() || limit <= 0) return emptyList()
         val maximum = minOf(limit, limits.maxAllItems)
-        return aggregateEntries().asSequence()
-            .filter { kind == null || it.ref.kind == kind }
-            .filter { GuideNames.normalized(it.title).contains(needle) }
-            .take(maximum)
-            .toList()
+        return aggregateEntries(maximum) { stored ->
+            (kind == null || stored.ref.kind == kind) &&
+                GuideNames.normalized(stored.title).contains(needle)
+        }
     }
 
     companion object {
@@ -418,6 +424,6 @@ class AggregateCatalog(folders: List<ProviderFolder>, private val limits: Catalo
     }
 }
 
-/** Adapts an existing provider catalogue channel without duplicating its identity rules. */
-fun CatalogChannel.asCatalogItem(logo: String = this.logo, locator: String = this.url): CatalogItem =
+/** Adapts an existing provider catalogue channel to the configured provider owner. */
+fun CatalogChannel.asCatalogItem(providerId: String, logo: String = this.logo, locator: String = this.url): CatalogItem =
     CatalogItem(CatalogItemRef(providerId, itemId, CatalogItemKind.LIVE), name, logo, locator)

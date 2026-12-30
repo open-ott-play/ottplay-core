@@ -366,16 +366,66 @@ class AggregateCatalogTest {
         assertEquals(1, catalog.status("m3u")!!.itemCount)
     }
 
-    @Test fun catalogChannelAdaptsToCanonicalLiveReference() {
+    @Test fun catalogChannelAdaptsToConfiguredProviderOwner() {
         val channel = CatalogChannel("xtream:stream:7", "7", "News", "xtream:category:1", "News",
             "logo", "http://example/7.m3u8")
-        val adapted = channel.asCatalogItem()
-        assertEquals(CatalogItemRef("7", "xtream:stream:7", CatalogItemKind.LIVE), adapted.ref)
+        val adapted = channel.asCatalogItem("xtream")
+        assertEquals(CatalogItemRef("xtream", "xtream:stream:7", CatalogItemKind.LIVE), adapted.ref)
         assertEquals("News", adapted.title)
         assertEquals("logo", adapted.logo)
         assertEquals("http://example/7.m3u8", adapted.locator)
-        val catalog = AggregateCatalog(listOf(folder("7")))
-        catalog.append("7", page(shelf(channel.groupId, channel.groupName, adapted)))
+        val catalog = AggregateCatalog(listOf(folder("xtream")))
+        catalog.append("xtream", page(shelf(channel.groupId, channel.groupName, adapted)))
         assertEquals(channel.itemId, catalog.allShelf().items.single().itemId)
+
+        val urlOnly = CatalogChannel("stalker:channel:http://portal/live.m3u8", "", "URL only",
+            "stalker:category:Other", "Other", "", "http://portal/live.m3u8")
+        val stalker = AggregateCatalog(listOf(folder("stalker")))
+        val result = stalker.append("stalker", page(shelf(urlOnly.groupId, urlOnly.groupName, urlOnly.asCatalogItem("stalker"))))
+        assertEquals(1, result.accepted)
+        assertEquals("stalker", stalker.allShelf().items.single().providerId)
+    }
+
+    @Test fun shelfLocalTruncationKeepsProviderPaginationUntilProviderCapacityIsReached() {
+        val catalog = AggregateCatalog(listOf(folder("m3u")), CatalogLimits(maxItemsPerShelf = 1))
+        val first = catalog.append("m3u", page(
+            shelf("news", "News", item("m3u", "1", "One"), item("m3u", "2", "Two")),
+            cursor = "c1", hasMore = true,
+        ))
+        assertTrue(first.truncated)
+        assertTrue(first.status.capped)
+        assertTrue(first.status.hasMore)
+        assertEquals("c1", first.status.nextCursor)
+        val second = catalog.append("m3u", page(
+            shelf("sport", "Sport", item("m3u", "3", "Three")),
+            cursor = "c2", hasMore = true,
+        ))
+        assertEquals(1, second.accepted)
+        assertEquals(listOf("news", "sport"), catalog.shelves("m3u").map { it.categoryId })
+        assertTrue(second.status.hasMore)
+        assertEquals("c2", second.status.nextCursor)
+
+        val capped = AggregateCatalog(listOf(folder("m3u")), CatalogLimits(maxItemsPerProvider = 1))
+        val filled = capped.append("m3u", page(
+            shelf("news", "News", item("m3u", "1", "One"), item("m3u", "2", "Two")),
+            cursor = "c1", hasMore = true,
+        ))
+        assertTrue(filled.truncated)
+        assertFalse(filled.status.hasMore)
+        assertEquals("", filled.status.nextCursor)
+    }
+
+    @Test fun searchFiltersLoadedProvidersBeforeApplyingLimit() {
+        val limits = CatalogLimits(maxAllItems = 2)
+        val catalog = AggregateCatalog(listOf(folder("a"), folder("b")), limits)
+        catalog.append("a", page(shelf("mixed", "Mixed",
+            item("a", "one", "Unrelated One"),
+            item("a", "two", "Unrelated Two"))))
+        catalog.append("b", page(shelf("movies", "Movies",
+            item("b", "movie", "Matching Movie", CatalogItemKind.MEDIA))))
+        assertEquals(listOf("movie"), catalog.search("movie").map { it.ref.itemId })
+        assertEquals(listOf("movie"), catalog.search("MOVIE", kind = CatalogItemKind.MEDIA).map { it.ref.itemId })
+        assertTrue(catalog.search("movie", kind = CatalogItemKind.LIVE).isEmpty())
+        assertEquals(listOf("one", "two"), catalog.items().map { it.ref.itemId })
     }
 }
