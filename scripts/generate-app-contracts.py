@@ -68,6 +68,16 @@ DISTRIBUTION = {
     "ottplay-embed-v1.json": {
         "foss": ["contracts/ottplay-embed-v1.json"],
     },
+    "aggregate-catalog-v1.json": {
+        "foss": ["contracts/aggregate-catalog-v1.json"],
+        "control": ["contracts/aggregate-catalog-v1.json"],
+        "lg": ["contracts/aggregate-catalog-v1.json"],
+    },
+    "modern-presentation-v1.json": {
+        "foss": ["contracts/modern-presentation-v1.json"],
+        "control": ["contracts/modern-presentation-v1.json"],
+        "lg": ["contracts/modern-presentation-v1.json"],
+    },
 }
 
 

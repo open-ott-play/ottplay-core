@@ -1,0 +1,223 @@
+{
+  "contract": "modern-presentation",
+  "version": 1,
+  "qualification": "Semantic Modern presentation contract shared by browsers, native Android and ottplay-lg. Roles and tokens describe structure, not pixel values; hosts map tokens to CSS variables, SDL primitives or native views.",
+  "interface_modes": [
+    "classic",
+    "modern"
+  ],
+  "default_mode": "classic",
+  "mode_setting": {
+    "remote_key": "interfaceMode",
+    "stored_key": "sInterfaceMode",
+    "values": [
+      0,
+      1
+    ],
+    "rules": [
+      "Only integer values 0 and 1 are valid; unset or invalid values use Classic.",
+      "The setting is application-scoped, not part of a provider profile.",
+      "Classic remains available and is the default for new and existing installations.",
+      "A failed renderer load reports effect_failed while Classic remains active."
+    ]
+  },
+  "card_kinds": [
+    "media",
+    "live",
+    "folder"
+  ],
+  "art_fit": [
+    "cover",
+    "contain"
+  ],
+  "card_anatomy": {
+    "media": {
+      "landscape": true,
+      "art_fit": "cover",
+      "has_programme_line": false,
+      "has_progress": true,
+      "title_lines": 2,
+      "meta_lines": 1,
+      "focus_ring_px": 2.0,
+      "artwork_inset": 16.0,
+      "progress_height": 6.0
+    },
+    "live": {
+      "landscape": true,
+      "art_fit": "contain",
+      "has_programme_line": true,
+      "has_progress": true,
+      "title_lines": 2,
+      "meta_lines": 1,
+      "focus_ring_px": 2.0,
+      "artwork_inset": 16.0,
+      "progress_height": 6.0
+    },
+    "folder": {
+      "landscape": false,
+      "art_fit": "contain",
+      "has_programme_line": false,
+      "has_progress": false,
+      "title_lines": 2,
+      "meta_lines": 1,
+      "focus_ring_px": 2.0,
+      "artwork_inset": 16.0,
+      "progress_height": 6.0
+    }
+  },
+  "shared_card_rules": [
+    "Media and live cards share one typography scale, card radius, focus keyline, badge size and progress height.",
+    "Only artwork fit and the presence of a programme/progress line reflect what the source actually supplies.",
+    "Titles clamp to at most two lines and meta to one line.",
+    "Folder cards use the same radius, badge and focus keyline in a portrait poster frame with contained artwork."
+  ],
+  "folder_states": [
+    "ready",
+    "loading",
+    "empty",
+    "sign-in-required",
+    "offline",
+    "unavailable"
+  ],
+  "folder_state_mapping": {
+    "idle": "loading",
+    "loading": "loading",
+    "ready": "ready",
+    "empty": "empty",
+    "auth-required": "sign-in-required",
+    "offline": "offline",
+    "error": "unavailable",
+    "disabled": "unavailable",
+    "hidden": "unavailable"
+  },
+  "folder_fields": [
+    "id",
+    "label",
+    "state",
+    "itemCount"
+  ],
+  "folder_rules": [
+    "Provider folders appear in configured order above catalogue content; disabled or hidden folders are unavailable.",
+    "A ready folder reports its item count; loading, empty, sign in required, offline and unavailable folders omit proof of content.",
+    "Folder order and identity come from ProviderFolders and AggregateCatalog; presentation never selects a global provider by itself.",
+    "Entering a folder hands its provider identity and canonical item references to the host route."
+  ],
+  "type_tokens": {
+    "--modern-font-family": "one sans-serif family for the whole Modern UI",
+    "--modern-type-hero-title": "hero title",
+    "--modern-type-hero-title-home": "Home hero title",
+    "--modern-type-hero-meta": "hero metadata",
+    "--modern-type-hero-summary": "hero synopsis or programme",
+    "--modern-type-card-title": "media card and channel card title",
+    "--modern-type-card-meta": "media card and channel card meta",
+    "--modern-type-badge": "channel number, playing badge and play glyph",
+    "--modern-type-shelf-title": "shelf heading",
+    "--modern-type-shelf-count": "shelf counter",
+    "--modern-type-eyebrow": "eyebrow",
+    "--modern-type-caption": "caption",
+    "--modern-type-action": "action buttons"
+  },
+  "shape_tokens": {
+    "--modern-card-surface": "card surface",
+    "--modern-card-surface-selected": "selected or focused card surface",
+    "--modern-card-border": "card border",
+    "--modern-card-radius": "card corner radius",
+    "--modern-art-radius": "card artwork corner radius",
+    "--modern-badge-radius": "badge corner radius",
+    "--modern-card-shadow": "resting elevation",
+    "--modern-card-shadow-selected": "focused elevation and focus ring",
+    "--modern-card-copy-padding": "text block padding",
+    "--modern-card-title-line-height": "card title line height",
+    "--modern-card-meta-line-height": "card meta line height",
+    "--modern-card-title-lines": "card title clamp (two lines)",
+    "--modern-card-meta-lines": "card meta clamp (one line)",
+    "--modern-shelf-gap": "vertical gap between shelves",
+    "--modern-hero-gap": "hero block rhythm",
+    "--modern-hero-art-radius": "hero artwork corner radius",
+    "--modern-hero-art-shadow": "hero artwork elevation",
+    "--modern-progress-height": "EPG and hero progress bar height"
+  },
+  "slots": {
+    "card": [
+      "modern-number",
+      "modern-art",
+      "modern-copy",
+      "modern-title",
+      "modern-meta",
+      "modern-progress"
+    ],
+    "shelf": [
+      "modern-shelf",
+      "modern-shelf-heading",
+      "modern-shelf-track"
+    ],
+    "hero": [
+      "modern-hero",
+      "modern-hero-eyebrow",
+      "modern-hero-title",
+      "modern-hero-meta",
+      "modern-hero-progress",
+      "modern-hero-summary",
+      "modern-hero-actions"
+    ]
+  },
+  "roles": {
+    "card": {
+      "live": "landscape artwork slot with contained logo, title/meta copy, number badge, programme line, progress and focus/playing rings",
+      "media": "landscape artwork frame or portrait poster with title, collection meta, progress and focus/playing indicators",
+      "folder": "portrait poster frame with contained provider artwork, title/meta copy and lazy state"
+    },
+    "shelf": "one heading, optional counter and one horizontal track shared by media, live channels and provider previews",
+    "hero": "eyebrow, title, meta, optional progress, summary and available actions shared by media and channels",
+    "hud": {
+      "sheet_opacity": 0.72,
+      "scrim_opacity_top": 0.52,
+      "scrim_opacity_bottom": 0.88,
+      "title_max_lines": 2,
+      "badge_max": 4
+    }
+  },
+  "examples": {
+    "card_anatomy_live": {
+      "kind": "live",
+      "landscape": true,
+      "art_fit": "contain",
+      "has_programme_line": true,
+      "has_progress": true,
+      "title_lines": 2,
+      "meta_lines": 1,
+      "focus_ring_px": 2.0,
+      "artwork_inset": 16.0,
+      "progress_height": 6.0
+    },
+    "folder_ready": {
+      "id": "m3u",
+      "label": "M3U",
+      "state": "ready",
+      "itemCount": 120
+    },
+    "folder_sign_in_required": {
+      "id": "xtream",
+      "label": "Xtream",
+      "state": "sign-in-required",
+      "itemCount": 0
+    },
+    "folder_unavailable": {
+      "id": "plex",
+      "label": "Plex",
+      "state": "unavailable",
+      "itemCount": 0
+    },
+    "shelf": {
+      "label": "News",
+      "itemCount": 24
+    },
+    "hero": {
+      "title": "News HD",
+      "meta": "News",
+      "summary": "Current programme",
+      "hasProgress": true,
+      "home": true
+    }
+  }
+}
