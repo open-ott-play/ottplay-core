@@ -1,26 +1,26 @@
 {
   "ottplay-foss": {
     "url": "https://github.com/open-ott-play/ottplay-foss.git",
-    "revision": "900be00019b9d2de33a56b48b3eac399df9a5522"
+    "revision": "a8984395a8223334e4ddb5c811d20033fd33ca80"
   },
   "ottplay-android": {
     "url": "https://github.com/open-ott-play/ottplay-android.git",
-    "revision": "88b7944f3028440cca64b49f46140a585656390c"
+    "revision": "b5e4a0f5d7b5d077697727fec01b9258fb71fcc9"
   },
   "ottplay-control-server": {
     "url": "https://github.com/open-ott-play/ottplay-control-server.git",
-    "revision": "ce3ae9593f05ba157ec1e37aa46859f6dd6af4ae"
+    "revision": "41a254f479fe1d1564cef5483b1c3b147fc69327"
   },
   "ottplay-lg": {
     "url": "https://github.com/open-ott-play/ottplay-lg.git",
-    "revision": "08a4307bb6519ac4336454095ffc2be548725696"
+    "revision": "5527f6730f7c2c9d27c2b887f2080c4a0c13cc60"
   },
   "ottplay-swop": {
     "url": "https://github.com/open-ott-play/ottplay-swop.git",
-    "revision": "5caa0853fded09ddd7293bb6d48c9b60ebaeac86"
+    "revision": "be4dd62cc292f77e056313bb765c01b6386b220c"
   },
   "ottplay-web-vitrine": {
     "url": "https://github.com/open-ott-play/ottplay-web-vitrine.git",
-    "revision": "198ad0c0c89f47720c93c6e8a3b1e2148acea837"
+    "revision": "cf6147418c7c0ec4ab55155db8b84bc2d177b260"
   }
 }

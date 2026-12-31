@@ -497,6 +497,80 @@ class AppContractTests(Fixture):
         )
         self.assertNotEqual(result.returncode, 0)
 
+    def test_shared_core_contracts_are_ascii_canonical_and_distributed(self):
+        canonical_dir = self.source / "contracts/app"
+        distribution = app_contracts.canonical_generator(self.source).DISTRIBUTION
+        for name in ("aggregate-catalog-v1.json", "modern-presentation-v1.json"):
+            raw = (canonical_dir / name).read_bytes()
+            self.assertTrue(raw.isascii(), name)
+            self.assertEqual(
+                raw,
+                (json.dumps(json.loads(raw), indent=2, ensure_ascii=False) + "\n").encode(),
+                name,
+            )
+            self.assertIn(name, distribution)
+            self.assertEqual(sorted(distribution[name]), ["control", "foss", "lg"])
+
+    def test_aggregate_and_modern_contract_examples_match_shared_shape(self):
+        canonical_dir = SCRIPTS.parent / "contracts/app"
+        aggregate = json.loads((canonical_dir / "aggregate-catalog-v1.json").read_text())
+        modern = json.loads((canonical_dir / "modern-presentation-v1.json").read_text())
+        self.assertEqual(aggregate["version"], 1)
+        self.assertEqual(aggregate["item_kinds"], ["live", "media"])
+        self.assertEqual(aggregate["all_provider"]["id"], "system:all")
+        self.assertEqual(aggregate["favorites"]["default_limit"], 100)
+        for field in aggregate["aggregate_catalog"]["item_fields"]:
+            self.assertIn(field, aggregate["examples"]["item"])
+        self.assertEqual(
+            aggregate["examples"]["resolution"]["playbackTarget"],
+            {"sourceId": "m3u", "channelId": "1", "kind": "live"},
+        )
+        self.assertEqual(
+            aggregate["examples"]["favorite_entry"]["playbackTarget"]["kind"], "vod"
+        )
+        self.assertEqual(modern["version"], 1)
+        self.assertEqual(modern["default_mode"], "classic")
+        self.assertEqual(modern["card_kinds"], ["media", "live", "folder"])
+        live = modern["card_anatomy"]["live"]
+        media = modern["card_anatomy"]["media"]
+        folder = modern["card_anatomy"]["folder"]
+        for key in (
+            "landscape",
+            "title_lines",
+            "meta_lines",
+            "focus_ring_px",
+            "progress_height",
+        ):
+            self.assertEqual(media[key], live[key], key)
+        self.assertEqual(
+            (media["art_fit"], live["art_fit"], folder["art_fit"]),
+            ("cover", "contain", "contain"),
+        )
+        self.assertTrue(live["has_programme_line"])
+        self.assertFalse(folder["landscape"])
+        self.assertEqual(modern["examples"]["card_anatomy_live"]["kind"], "live")
+        for state in modern["folder_state_mapping"].values():
+            self.assertIn(state, modern["folder_states"])
+
+    def test_shared_core_contracts_distribute_to_each_target(self):
+        for name in app_contracts.TARGETS.values():
+            self.checkout(name)
+        self.distribute()
+        for target, repo in app_contracts.TARGETS.items():
+            base = self.root / repo
+            for contract in (
+                "aggregate-catalog-v1.json",
+                "modern-presentation-v1.json",
+            ):
+                canonical = (self.source / "contracts/app" / contract).read_bytes()
+                self.assertEqual((base / "contracts" / contract).read_bytes(), canonical)
+                self.assertEqual(
+                    (base / "contracts/app" / contract).read_bytes(), canonical
+                )
+            receipt = json.loads((base / "contracts/app-source.json").read_text())
+            self.assertIn("aggregate-catalog-v1.json", receipt["contracts"])
+            self.assertIn("modern-presentation-v1.json", receipt["contracts"])
+
     def test_missing_wrong_repo_and_symlink_output_fail_before_write(self):
         with self.assertRaisesRegex(ValueError, "existing repository"):
             self.distribute(selected="foss")
