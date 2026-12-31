@@ -1,6 +1,21 @@
 # Changelog
 
-## [0.1.8] - Unreleased
+## [0.1.9] - Unreleased
+
+### Changed
+
+- ci: render the toolkit pin at fce928da (#287)
+- feat: add aggregate contracts and live HLS policy (#285)
+
+### Upgrade
+
+TODO(release-owner)
+
+### Security
+
+TODO(release-owner)
+
+## [0.1.8] - 2026-12-30
 
 ### Changed
 
