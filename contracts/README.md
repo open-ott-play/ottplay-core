@@ -30,6 +30,12 @@ table in `scripts/generate-app-contracts.py`):
   `contracts/`, lg `contracts/`
 - `ottplay-embed-v1.json` → foss `contracts/` (single consumer today; kept
   canonical because it is an app-level wire contract, not server-internal)
+- `aggregate-catalog-v1.json` → foss `contracts/`, control-server
+  `contracts/`, lg `contracts/` (shared-core multi-provider catalogue, global
+  search and provider-aware favorites contract; includes the ES5/JVM ABI shape)
+- `modern-presentation-v1.json` → foss `contracts/`, control-server
+  `contracts/`, lg `contracts/` (semantic Modern card, shelf, hero and folder
+  roles/tokens; hosts map them to CSS, SDL or native views)
 
 Excluded on purpose:
 
@@ -44,6 +50,10 @@ Excluded on purpose:
   `ott-settings-appearance.json`, are consumed only by ottplay-lg.
 - `ottplay-foss` has no other contract files; `ottplay-wire-v1.json` remains
   governed by the wire pipeline below.
+- `ottplay-swop` and `ottplay-web-vitrine` are not app-contract distribution
+  targets in `TARGETS`; they consume published player and control-server
+  artifacts rather than a shared-core runtime, so the new aggregate catalog and
+  Modern presentation contracts are not copied into those repositories.
 
 Run `python3 scripts/workspace-app-contracts.py` from this source checkout to
 distribute, and append `--check` to verify all consumers without writing. It

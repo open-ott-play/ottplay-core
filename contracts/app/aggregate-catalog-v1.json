@@ -1,0 +1,297 @@
+{
+  "contract": "aggregate-catalog",
+  "version": 1,
+  "qualification": "Shared-core domain contract for multi-provider browsing, global search and provider-aware favorites. ABIs are exported from OttPlayCore to ES5 and JVM; hosts own transport, storage, scheduling, policy and UI.",
+  "item_kinds": [
+    "live",
+    "media"
+  ],
+  "provider_states": [
+    "idle",
+    "loading",
+    "ready",
+    "empty",
+    "error",
+    "auth-required",
+    "offline"
+  ],
+  "failure_states": [
+    "error",
+    "auth-required",
+    "offline"
+  ],
+  "all_provider": {
+    "id": "system:all",
+    "category": "all",
+    "label": "All"
+  },
+  "limits": {
+    "max_providers": 64,
+    "max_provider_id_length": 128,
+    "max_provider_label_length": 128,
+    "max_provider_kind_length": 32,
+    "max_shelves_per_provider": 64,
+    "max_items_per_shelf": 1000,
+    "max_items_per_provider": 5000,
+    "max_all_items": 2000,
+    "max_alternates": 8,
+    "max_title_length": 512,
+    "max_text_length": 4096,
+    "max_cursor_length": 1024,
+    "max_message_length": 512,
+    "max_favorites": 100,
+    "max_favorites_limit": 1000
+  },
+  "item_ref": {
+    "fields": [
+      "providerId",
+      "itemId",
+      "kind"
+    ],
+    "providerId": "non-empty stable provider identity; never a global active-provider flag",
+    "itemId": "non-empty provider-owned item identity",
+    "kind": "live or media; the same itemId in both kinds is a distinct canonical identity"
+  },
+  "aggregate_catalog": {
+    "constructor": "AggregateCatalog(folders, limits?)",
+    "folder_fields": [
+      "id",
+      "label",
+      "visible",
+      "enabled",
+      "kind"
+    ],
+    "status_fields": [
+      "providerId",
+      "state",
+      "message",
+      "itemCount",
+      "shelfCount",
+      "hasMore",
+      "nextCursor",
+      "totalCount",
+      "capped",
+      "revision"
+    ],
+    "page_fields": [
+      "shelves",
+      "cursor",
+      "hasMore",
+      "totalCount"
+    ],
+    "shelf_page_fields": [
+      "categoryId",
+      "label",
+      "items"
+    ],
+    "item_input_fields": [
+      "ref",
+      "title",
+      "logo",
+      "locator"
+    ],
+    "shelf_fields": [
+      "providerId",
+      "categoryId",
+      "label",
+      "items"
+    ],
+    "item_fields": [
+      "providerId",
+      "itemId",
+      "kind",
+      "title",
+      "categoryId",
+      "logo",
+      "locator",
+      "alternates"
+    ],
+    "resolution_fields": [
+      "providerId",
+      "itemId",
+      "kind",
+      "title",
+      "locator",
+      "categoryId",
+      "playbackTarget"
+    ],
+    "append_result_fields": [
+      "providerId",
+      "accepted",
+      "duplicates",
+      "rejected",
+      "truncated",
+      "active",
+      "status"
+    ],
+    "methods": {
+      "folders": "all configured folders in order, including hidden or disabled providers",
+      "activeProviders": "enabled and visible folders in configured order",
+      "provider": "one configured folder by id or null",
+      "status": "one provider status by id or null",
+      "moveProvider": "move a configured folder to a clamped index; false for unknown ids",
+      "setEnabled": "enable or disable a configured provider; status revision increments on change",
+      "setVisible": "show or hide a configured provider; status revision increments on change",
+      "beginLoad": "mark an active provider loading; reset=true discards old shelves and items",
+      "failLoad": "record error, auth-required or offline while keeping already appended items visible",
+      "append": "append one lazy page; inactive providers reject every item; duplicate canonical refs and capacity overflow are not re-added",
+      "shelves": "shelves of one active provider in first-seen category order",
+      "allShelf": "merged active-provider shelf in folder order with cross-provider duplicates collapsed",
+      "items": "deduplicated aggregate entries in allShelf order",
+      "item": "one aggregate entry for a canonical reference or null",
+      "resolve": "owning provider, locator and playback target for a canonical reference without switching any global active source",
+      "search": "global title search across active providers, deduplicated like allShelf"
+    }
+  },
+  "ordering": [
+    "Folders preserve configured order; invalid or duplicate ids are dropped and strings are bounded.",
+    "Only enabled and visible providers are active and aggregated; inactive providers keep configured state but reject pages.",
+    "Provider shelves preserve first-seen category order and item order within each shelf.",
+    "allShelf, items and search merge active providers in folder order. Cross-provider duplicates of the same kind and canonical title collapse into the first item; later providers become bounded alternates.",
+    "Same-provider items with the same title remain distinct because they are different canonical identities.",
+    "Duplicate canonical refs inside one provider are ignored; the same itemId with a different kind is a different ref.",
+    "search matches a normalized case-insensitive substring of the item title; non-positive or empty queries return no results and limit is bounded by max_all_items.",
+    "resolve returns null for unknown, inactive or absent items; playback never depends on changing the global active provider."
+  ],
+  "search": {
+    "method": "AggregateCatalog.search(query, kind?, limit?)",
+    "defaults": {
+      "kind": null,
+      "limit": 50
+    },
+    "result_fields": [
+      "providerId",
+      "itemId",
+      "kind",
+      "title",
+      "categoryId",
+      "logo",
+      "locator",
+      "alternates"
+    ],
+    "kind_filter": "null searches both kinds; live or media restricts results",
+    "ordering": "same provider folder order as allShelf, then first-seen item order",
+    "deduplication": "cross-provider duplicates collapse like allShelf; alternates carry other provider references"
+  },
+  "favorites": {
+    "constructor": "AggregateFavorites(catalog, limit?)",
+    "identity": "CatalogItemRef providerId + itemId + kind; titles are snapshots, not identity",
+    "default_limit": 100,
+    "max_limit": 1000,
+    "entry_fields": [
+      "providerId",
+      "itemId",
+      "kind",
+      "title",
+      "state",
+      "available",
+      "playbackTarget"
+    ],
+    "entry_states": [
+      "ready",
+      "loading",
+      "auth-required",
+      "offline",
+      "error",
+      "unavailable",
+      "missing"
+    ],
+    "methods": {
+      "entries": "favorites in insertion order with live availability and current catalog title when present",
+      "size": "number of stored favorites",
+      "limit": "configured maximum entry count",
+      "contains": "whether a canonical reference is stored",
+      "add": "store an available canonical reference; false when already stored, unresolved or at the limit",
+      "remove": "remove a stored canonical reference; false when not stored",
+      "toggle": "remove a stored reference and return false, or add an available reference and return true",
+      "clear": "remove all entries and return the number removed",
+      "prune": "remove entries whose state is missing or unavailable and return the number removed",
+      "playbackTarget": "playback target for an available favorite or null; never switches the global active provider"
+    },
+    "state_rules": [
+      "missing when the provider is unknown or the item is absent from an otherwise healthy provider",
+      "unavailable when the provider is configured but hidden or disabled",
+      "auth-required, offline and error mirror the provider load failure state even while stale appended items remain resolvable",
+      "ready when the active catalog resolves the item; available is true only in ready state",
+      "loading when the provider is idle or loading and the item is not currently resolved",
+      "title uses the current resolved catalog title when available and the bounded stored snapshot otherwise"
+    ]
+  },
+  "playback": {
+    "playback_target_fields": [
+      "sourceId",
+      "channelId",
+      "kind"
+    ],
+    "kind_mapping": {
+      "live": "live",
+      "media": "vod"
+    },
+    "rules": [
+      "sourceId is the canonical providerId and channelId is the canonical itemId",
+      "CatalogResolution.playbackTarget() is available for every resolved aggregate item",
+      "resolving or playing from a favorite or shelf never changes a global active-provider selection",
+      "policy, parental, kiosk, distribution and decoder checks remain host responsibilities"
+    ]
+  },
+  "examples": {
+    "folders": [
+      {
+        "id": "m3u",
+        "label": "M3U",
+        "visible": true,
+        "enabled": true,
+        "kind": "m3u"
+      },
+      {
+        "id": "plex",
+        "label": "Plex",
+        "visible": true,
+        "enabled": true,
+        "kind": "plex"
+      }
+    ],
+    "item": {
+      "providerId": "m3u",
+      "itemId": "1",
+      "kind": "live",
+      "title": "News HD",
+      "categoryId": "news",
+      "logo": "",
+      "locator": "https://example.invalid/live/1",
+      "alternates": [
+        {
+          "providerId": "plex",
+          "itemId": "42",
+          "kind": "live"
+        }
+      ]
+    },
+    "resolution": {
+      "providerId": "m3u",
+      "itemId": "1",
+      "kind": "live",
+      "title": "News HD",
+      "locator": "https://example.invalid/live/1",
+      "categoryId": "news",
+      "playbackTarget": {
+        "sourceId": "m3u",
+        "channelId": "1",
+        "kind": "live"
+      }
+    },
+    "favorite_entry": {
+      "providerId": "plex",
+      "itemId": "42",
+      "kind": "media",
+      "title": "Movie",
+      "state": "ready",
+      "available": true,
+      "playbackTarget": {
+        "sourceId": "plex",
+        "channelId": "42",
+        "kind": "vod"
+      }
+    }
+  }
+}

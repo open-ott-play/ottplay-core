@@ -14,18 +14,18 @@ import play.ott.core.ProviderCatalogState
 import play.ott.core.ProviderFolder
 import play.ott.core.ProviderStatus
 
-private fun aggString(value: dynamic, field: String): String {
+internal fun aggString(value: dynamic, field: String): String {
     require(jsTypeOf(value) == "string") { "Catalog field '$field' must be a string" }
     return value.unsafeCast<String>()
 }
-private fun aggOptionalString(value: dynamic, fallback: String): String =
+internal fun aggOptionalString(value: dynamic, fallback: String): String =
     if (value == null) fallback else aggString(value, "value")
-private fun aggBool(value: dynamic, fallback: Boolean): Boolean {
+internal fun aggBool(value: dynamic, fallback: Boolean): Boolean {
     if (value == null) return fallback
     require(jsTypeOf(value) == "boolean") { "Catalog flag must be a boolean" }
     return value.unsafeCast<Boolean>()
 }
-private fun aggInt(value: dynamic, fallback: Int): Int {
+internal fun aggInt(value: dynamic, fallback: Int): Int {
     if (value == null) return fallback
     require(jsTypeOf(value) == "number") { "Catalog limit must be a number" }
     val number = value.unsafeCast<Double>()
@@ -34,24 +34,24 @@ private fun aggInt(value: dynamic, fallback: Int): Int {
     }
     return number.toInt()
 }
-private fun aggKind(value: dynamic): CatalogItemKind = when {
+internal fun aggKind(value: dynamic): CatalogItemKind = when {
     value == null -> CatalogItemKind.LIVE
     jsTypeOf(value) == "string" && value == "live" -> CatalogItemKind.LIVE
     jsTypeOf(value) == "string" && value == "media" -> CatalogItemKind.MEDIA
     else -> error("Unknown catalog item kind")
 }
-private fun kindWire(kind: CatalogItemKind) = if (kind == CatalogItemKind.LIVE) "live" else "media"
+internal fun kindWire(kind: CatalogItemKind) = if (kind == CatalogItemKind.LIVE) "live" else "media"
 private fun stateWire(state: ProviderCatalogState): String = when (state) {
     ProviderCatalogState.AUTH_REQUIRED -> "auth-required"
     else -> state.name.lowercase()
 }
-private fun aggFolder(value: dynamic): ProviderFolder {
+internal fun aggFolder(value: dynamic): ProviderFolder {
     require(value != null && jsTypeOf(value) == "object") { "Provider folder must be an object" }
     val id = aggString(value.id, "id")
     return ProviderFolder(id, aggOptionalString(value.label, id), aggBool(value.visible, true),
         aggBool(value.enabled, true), aggOptionalString(value.kind, ""))
 }
-private fun aggLimits(value: dynamic): CatalogLimits {
+internal fun aggLimits(value: dynamic): CatalogLimits {
     if (value == null) return CatalogLimits()
     require(jsTypeOf(value) == "object") { "Catalog limits must be an object" }
     val defaults = CatalogLimits()
@@ -67,16 +67,16 @@ private fun aggLimits(value: dynamic): CatalogLimits {
         aggInt(value.maxMessageLength, defaults.maxMessageLength),
     )
 }
-private fun aggRef(value: dynamic): CatalogItemRef {
+internal fun aggRef(value: dynamic): CatalogItemRef {
     require(value != null && jsTypeOf(value) == "object") { "Catalog item reference must be an object" }
     return CatalogItemRef(aggString(value.providerId, "providerId"), aggString(value.itemId, "itemId"), aggKind(value.kind))
 }
-private fun aggItem(value: dynamic): CatalogItem {
+internal fun aggItem(value: dynamic): CatalogItem {
     require(value != null && jsTypeOf(value) == "object") { "Catalog item must be an object" }
     return CatalogItem(aggRef(value.ref), aggOptionalString(value.title, ""), aggOptionalString(value.logo, ""),
         aggOptionalString(value.locator, ""))
 }
-private fun aggShelfPage(value: dynamic): CatalogShelfPage {
+internal fun aggShelfPage(value: dynamic): CatalogShelfPage {
     require(value != null && jsTypeOf(value) == "object") { "Catalog shelf must be an object" }
     val categoryId = aggOptionalString(value.categoryId, "")
     val label = aggOptionalString(value.label, categoryId)
@@ -87,7 +87,7 @@ private fun aggShelfPage(value: dynamic): CatalogShelfPage {
     }
     return CatalogShelfPage(categoryId, label, list)
 }
-private fun aggPage(value: dynamic): CatalogPage {
+internal fun aggPage(value: dynamic): CatalogPage {
     require(value != null && jsTypeOf(value) == "object") { "Catalog page must be an object" }
     val shelves: dynamic = value.shelves
     val list = if (shelves == null) emptyList() else {
@@ -98,18 +98,18 @@ private fun aggPage(value: dynamic): CatalogPage {
     val totalCount = if (total == null) null else aggInt(total, 0)
     return CatalogPage(list, aggOptionalString(value.cursor, ""), aggBool(value.hasMore, false), totalCount)
 }
-private fun aggRefValue(ref: CatalogItemRef): dynamic {
+internal fun aggRefValue(ref: CatalogItemRef): dynamic {
     val row: dynamic = js("({})")
     row.providerId = ref.providerId; row.itemId = ref.itemId; row.kind = kindWire(ref.kind)
     return row
 }
-private fun aggFolderValue(folder: ProviderFolder): dynamic {
+internal fun aggFolderValue(folder: ProviderFolder): dynamic {
     val row: dynamic = js("({})")
     row.id = folder.id; row.label = folder.label; row.visible = folder.visible
     row.enabled = folder.enabled; row.kind = folder.kind
     return row
 }
-private fun aggStatusValue(status: ProviderStatus): dynamic {
+internal fun aggStatusValue(status: ProviderStatus): dynamic {
     val row: dynamic = js("({})")
     row.providerId = status.providerId; row.state = stateWire(status.state); row.message = status.message
     row.itemCount = status.itemCount; row.shelfCount = status.shelfCount; row.hasMore = status.hasMore
@@ -117,20 +117,20 @@ private fun aggStatusValue(status: ProviderStatus): dynamic {
     if (status.totalCount != null) row.totalCount = status.totalCount
     return row
 }
-private fun aggItemValue(item: AggregateItem): dynamic {
+internal fun aggItemValue(item: AggregateItem): dynamic {
     val row: dynamic = js("({})")
     row.providerId = item.ref.providerId; row.itemId = item.ref.itemId; row.kind = kindWire(item.ref.kind)
     row.title = item.title; row.categoryId = item.categoryId; row.logo = item.logo; row.locator = item.locator
     row.alternates = item.alternates.map(::aggRefValue).toTypedArray()
     return row
 }
-private fun aggShelfValue(shelf: CatalogShelf): dynamic {
+internal fun aggShelfValue(shelf: CatalogShelf): dynamic {
     val row: dynamic = js("({})")
     row.providerId = shelf.providerId; row.categoryId = shelf.categoryId; row.label = shelf.label
     row.items = shelf.items.map(::aggRefValue).toTypedArray()
     return row
 }
-private fun aggResolutionValue(resolution: CatalogResolution): dynamic {
+internal fun aggResolutionValue(resolution: CatalogResolution): dynamic {
     val row: dynamic = js("({})")
     row.providerId = resolution.providerId; row.itemId = resolution.itemId; row.kind = kindWire(resolution.kind)
     row.title = resolution.title; row.locator = resolution.locator; row.categoryId = resolution.categoryId
@@ -144,7 +144,7 @@ private fun aggResolutionValue(resolution: CatalogResolution): dynamic {
 /** Multi-provider aggregate catalogue ABI conversion; all rules live in commonMain. */
 @JsExport
 class AggregateCatalog(folders: Array<dynamic>, limits: dynamic = null) {
-    private val core = CatalogCore(folders.map(::aggFolder), aggLimits(limits))
+    internal val core = CatalogCore(folders.map(::aggFolder), aggLimits(limits))
     fun folders(): Array<dynamic> = core.folders().map(::aggFolderValue).toTypedArray()
     fun activeProviders(): Array<dynamic> = core.activeProviders().map(::aggFolderValue).toTypedArray()
     fun provider(providerId: String): dynamic = core.provider(providerId)?.let(::aggFolderValue)
